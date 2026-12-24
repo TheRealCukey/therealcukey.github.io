@@ -99,6 +99,7 @@ body::before{background:url(fire-bg.jpg?v=1) center/cover no-repeat !important;-
 .arc{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden}
 .arc .day{margin:0;border:0;border-radius:0;background:transparent;border-top:1px solid rgba(255,255,255,.45)}
 .arc .day:first-child{border-top:0}
+.ebox{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:16px;padding:22px 16px;color:var(--text);font-weight:600}
 </style>
 </head>
 <body>
@@ -161,7 +162,7 @@ function logos(p) {
 function today() {
   const td = etDay(new Date()), now = Date.now();
   const list = P.filter(p => p.date === td || (!p.res && new Date(p.start).getTime() <= now && p.date < td));   // today's games (+ late games still live past midnight)
-  if (!list.length) return '<div class="empty">Plays post 9AM EST</div>';
+  if (!list.length) return '<div class="empty ebox">Plays post 9AM EST</div>';
   const g = {};
   list.forEach(p => (g[p.sport] = g[p.sport] || []).push(p));
   const boxes = Object.entries(g).map(([sp, ps]) => [sp, ps.sort((a, b) => a.start.localeCompare(b.start))])
