@@ -274,10 +274,10 @@ function archives() {
 
 function meta() {
   const el = document.getElementById('meta'); if (!el || !P.length) return;
-  const y = String(new Date().toLocaleDateString('en-CA', {timeZone: 'America/New_York'})).slice(0, 4);
-  const t = rec(P.filter(p => p.res && p.date >= y + '-01-01'));
+  const td = etDay(new Date()), y = +td.slice(0, 4) - (+td.slice(5, 7) < 8 ? 1 : 0);   // season runs Aug 1 -> Jul 31
+  const t = rec(P.filter(p => p.res && p.date >= y + '-08-01'));
   const col = t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
-  el.innerHTML = `${UPD ? `Updated <b>${new Date(UPD).toLocaleTimeString('en-US', {timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit'})}</b><br>` : ''}YTD PnL <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`;
+  el.innerHTML = `${UPD ? `Updated <b>${new Date(UPD).toLocaleTimeString('en-US', {timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit'})}</b><br>` : ''}Season PnL <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`;
 }
 function render() {
   meta();
