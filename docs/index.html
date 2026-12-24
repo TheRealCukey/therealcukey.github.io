@@ -180,6 +180,29 @@ function series(done) {
   let cum = 0;
   return done.map(p => ({t: new Date(p.start).getTime(), y: (cum += p.profit || 0)}));
 }
+function smoothPath(P) {             // monotone cubic (Fritsch–Carlson): smooth, no overshoot
+  const n = P.length; if (n < 3) return P.map((p, k) => `${k ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
+  const d = [], m = [];
+  for (let k = 0; k < n - 1; k++) d.push((P[k + 1][1] - P[k][1]) / ((P[k + 1][0] - P[k][0]) || 1e-6));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let k = 1; k < n - 1; k++) m[k] = d[k - 1] * d[k] <= 0 ? 0 : (d[k - 1] + d[k]) / 2;
+  for (let k = 0; k < n - 1; k++) if (d[k] === 0) { m[k] = m[k + 1] = 0; } else {
+    const a = m[k] / d[k], b = m[k + 1] / d[k], h = a * a + b * b;
+    if (h > 9) { const t = 3 / Math.sqrt(h); m[k] = t * a * d[k]; m[k + 1] = t * b * d[k]; } }
+  let s = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for (let k = 0; k < n - 1; k++) { const dx = (P[k + 1][0] - P[k][0]) / 3;
+    s += `C${(P[k][0] + dx).toFixed(1)},${(P[k][1] + m[k] * dx).toFixed(1)} ${(P[k + 1][0] - dx).toFixed(1)},${(P[k + 1][1] - m[k + 1] * dx).toFixed(1)} ${P[k + 1][0].toFixed(1)},${P[k + 1][1].toFixed(1)}`; }
+  return s;
+}
+function smoothPts(pts, daily) {        // bucket by day, then a centered moving average; endpoints stay exact
+  let q = pts;
+  if (daily) { const by = new Map(); pts.forEach(p => by.set(etDay(p.t), p)); q = [pts[0], ...[...by.values()].filter(p => p !== pts[0])]; }
+  if (q.length < 5) return q;
+  const w = Math.max(1, Math.round(q.length / 12));
+  return q.map((p, k) => { if (k === 0 || k === q.length - 1) return p;
+    const r = Math.min(w, k, q.length - 1 - k), sl = q.slice(k - r, k + r + 1);
+    return {t: p.t, y: sl.reduce((a, b) => a + b.y, 0) / sl.length}; });
+}
 function chartSVG(pts, up, zero) {
   const W = 600, H = 220, pad = 6;
   if (pts.length < 2) pts = pts.length ? [{t: pts[0].t - 1, y: pts[0].y}, pts[0]] : [{t: 0, y: 0}, {t: 1, y: 0}];
@@ -187,13 +210,13 @@ function chartSVG(pts, up, zero) {
   const ys = pts.map(p => p.y), lo = Math.min(...ys, zero ? 0 : Infinity), hi = Math.max(...ys, zero ? 0 : -Infinity), span = (hi - lo) || 1;
   const X = t => pad + (W - 2 * pad) * (t1 === t0 ? 1 : (t - t0) / (t1 - t0));
   const Y = y => pad + 10 + (H - 2 * pad - 30) * (1 - (y - lo) / span);
-  const line = pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.t).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
+  const line = smoothPath(pts.map(p => [X(p.t), Y(p.y)]));
   const c = up ? '#5fd03c' : '#ff453a', last = pts[pts.length - 1];
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart">
     <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".32"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
     <path d="${line}L${X(last.t).toFixed(1)},${H}L${X(pts[0].t).toFixed(1)},${H}Z" fill="url(#fg)"/>
     ${lo <= 0 && hi >= 0 ? '' : '<!--'}<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e96" stroke-width="1.5" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"/>${lo <= 0 && hi >= 0 ? '' : '-->'}
-    <path d="${line}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="${line}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
   </svg><span class="cdot" style="left:${(X(last.t) / W * 100).toFixed(2)}%;top:${(Y(last.y) / H * 100).toFixed(2)}%;background:${c}"></span>`;
 }
 function results() {
@@ -216,7 +239,7 @@ function results() {
     ${(() => { const rp = rg === 0 ? tdp : done.filter(p => new Date(p.start).getTime() >= from), x = rec(rp);
       const lbl = {ALL: 'Today', '1D': 'Past day', '1W': 'Past week', '1M': 'Past month', '3M': 'Past 3 months', YTD: 'Year to date'}[RANGE];
       return `<div class="chg"><span class="${cls(x.u)}">${x.u < 0 ? '▼' : '▲'} ${Math.abs(x.u).toFixed(2)}u (${x.txt})</span> ${lbl}</div>`; })()}
-    <div class="cwrap">${chartSVG(pts, chg >= 0, rg === 0)}</div>
+    <div class="cwrap">${chartSVG(smoothPts(pts, rg !== 1), chg >= 0, rg === 0)}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
     <div class="duo">
       <section class="sbox"><div class="lbl">All time</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
