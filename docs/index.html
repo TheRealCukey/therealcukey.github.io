@@ -246,7 +246,6 @@ function results() {
     <div class="duo">
       <section class="sbox"><div class="lbl">All time</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
         <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>
-        ${clv != null ? `<div class="kv">CLV <em class="${clv >= 0 ? 'pos' : 'neg'}">${sgn(clv, 1)}%</em></div>` : ''}
         ${pend ? `<div class="pd">${pend} pending</div>` : ''}</section>
       <section class="sbox"><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
         ${Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps]) => { const x = rec(ps);
