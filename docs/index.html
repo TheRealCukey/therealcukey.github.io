@@ -94,18 +94,19 @@ body::before{background:linear-gradient(to bottom,#000 0,#000 150px,#06200c 40%,
 .sbox .kv{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.5px;margin-top:3px}.sbox .kv em{font-style:normal;font-size:15px;margin-left:6px}
 .sbox .pd{color:var(--muted);font-size:13px;margin-top:8px}
 .sbox .spt td,.sbox .spt th{padding:9px 0 9px 6px;font-size:14px}.sbox .spt td:first-child{font-weight:700;padding-left:0}
+.meta2{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;line-height:1.6}.meta2 b{color:var(--text)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><div class="top"><img class="logo" src="logo.png?v=1" alt=""></div><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="res">Results</button><button data-t="arc">Archives</button></nav></header>
+  <header><div class="top"><img class="logo" src="logo.png?v=1" alt=""><div class="meta2" id="meta"></div></div><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="res">Results</button><button data-t="arc">Archives</button></nav></header>
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
 <script>
 // Data comes from SplashMikey: writeups.json (posts by bet key) + all.json (bet details and results).
 const SRC = ['../splashmikey/', 'https://raw.githubusercontent.com/michaelmoshier1-rgb/splashmikey/main/docs/'];
 const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
-let TAB = 'today', P = [];
+let TAB = 'today', P = [], UPD = null;
 const AOPEN = new Set();
 try { TAB = localStorage.getItem('ck_tab') || 'today'; } catch (e) {}
 
@@ -130,6 +131,7 @@ function parse(text) {                       // "NHL 🏒\n\nPlay line\n\nAnalys
 
 async function load() {
   const [wu, all] = await Promise.all([getJSON('writeups.json'), getJSON('all.json')]);
+  UPD = (all && all.updated) || (wu && wu.updated) || null;
   const bets = {}; ((all && all.bets) || []).forEach(b => bets[b.key] = b);
   P = Object.entries((wu && wu.posts) || {}).map(([k, w]) => {
     const b = bets[k] || {}, {play, an} = parse(w.text || '');
@@ -270,7 +272,15 @@ function archives() {
   }).join('');
 }
 
+function meta() {
+  const el = document.getElementById('meta'); if (!el || !P.length) return;
+  const y = String(new Date().toLocaleDateString('en-CA', {timeZone: 'America/New_York'})).slice(0, 4);
+  const t = rec(P.filter(p => p.res && p.date >= y + '-01-01'));
+  const col = t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
+  el.innerHTML = `${UPD ? `Updated <b>${new Date(UPD).toLocaleTimeString('en-US', {timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit'})}</b><br>` : ''}YTD PnL <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`;
+}
 function render() {
+  meta();
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   const m = document.getElementById('main');
   m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : today();
