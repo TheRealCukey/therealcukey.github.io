@@ -96,6 +96,9 @@ body::before{background:url(fire-bg.jpg?v=1) center/cover no-repeat !important;-
 .sbox .spt td,.sbox .spt th{padding:9px 0 9px 6px;font-size:14px}.sbox .spt td:first-child{font-weight:700;padding-left:0}
 .meta2{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;line-height:1.6}.meta2 b{color:var(--text)}
 .stk{position:absolute;top:12px;right:14px;display:flex;align-items:center;gap:3px;font-weight:800;font-size:16px;line-height:1}
+.arc{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden}
+.arc .day{margin:0;border:0;border-radius:0;background:transparent;border-top:1px solid rgba(255,255,255,.45)}
+.arc .day:first-child{border-top:0}
 </style>
 </head>
 <body>
@@ -270,7 +273,7 @@ function archives() {
   if (!P.length) return '<div class="empty">No write-ups yet.</div>';
   const byDay = {};
   P.forEach(p => (byDay[p.date] = byDay[p.date] || []).push(p));
-  return Object.entries(byDay).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ps]) => {
+  return '<div class="arc">' + Object.entries(byDay).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ps]) => {
     const g = ps.filter(p => p.res), x = rec(g), sp = {};
     ps.forEach(p => (sp[p.sport] = sp[p.sport] || []).push(p));
     const sports = Object.entries(sp).map(([s, l]) => [s, l.sort((a, b) => a.start.localeCompare(b.start))])
@@ -281,7 +284,7 @@ function archives() {
         <div class="meta"><span class="t">${tm(p.start)}</span><span class="r">${!p.res && new Date(p.start) <= new Date() ? status(p) : ''}${logos(p)}</span></div>
         <div class="ptl"><p class="pl ${p.res || ''}">${esc(p.play)}</p>${p.res ? `<span class="pu ${cls(p.profit || 0)}">${sgn(p.profit || 0)}u</span>` : ''}</div>
         <p class="an">${esc(p.an)}</p></div>`).join('')}`).join('')}</details>`;
-  }).join('');
+  }).join('') + '</div>';
 }
 
 function meta() {
