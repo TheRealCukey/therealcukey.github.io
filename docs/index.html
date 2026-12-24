@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Today's Plays</title>
+<style>
+:root{--bg:#000;--card:#0e0e10;--line:#222226;--text:#fff;--muted:#8e8e96;--win:#30d158;--loss:#ff453a;--push:#a1a1aa;--live:#ffd60a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 0}
+nav{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+nav button{appearance:none;background:none;border:0;color:var(--muted);font:600 15px inherit;padding:12px 0 11px;border-bottom:2px solid transparent;cursor:pointer}
+nav button.on{color:var(--text);border-bottom-color:var(--text)}
+.sub{color:var(--muted);font-size:12px;padding:12px 2px 4px;display:flex;justify-content:space-between}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:14px;overflow:hidden}
+.bh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700;font-size:16px;letter-spacing:.3px}
+.bh small{color:var(--muted);font-weight:500;font-size:12px;letter-spacing:0}
+.play{padding:14px 16px 16px;border-top:1px solid var(--line)}
+.play:first-of-type{border-top:0}
+.meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-bottom:8px}
+.logos{display:flex;align-items:center;gap:4px}
+.logos img{width:26px;height:26px;object-fit:contain}
+.logos span{color:#55555c;font-size:11px}
+.meta .t{margin-left:auto;white-space:nowrap}
+.pl{font-weight:800;font-size:17px;color:#fff;margin:0 0 6px}
+.an{color:#d4d4d8;font-size:14.5px;white-space:pre-wrap;word-break:break-word;margin:0}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.win{background:rgba(48,209,88,.15);color:var(--win)}
+.tag.loss{background:rgba(255,69,58,.15);color:var(--loss)}
+.tag.push{background:rgba(161,161,170,.15);color:var(--push)}
+.tag.live{background:rgba(255,214,10,.15);color:var(--live)}
+.empty{color:var(--muted);text-align:center;padding:60px 20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center}
+.st b{display:block;font-size:18px}
+.st span{color:var(--muted);font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{padding:10px 16px;text-align:right;border-top:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:12px;border-top:0}
+td:first-child,th:first-child{text-align:left}
+.pos{color:var(--win)}.neg{color:var(--loss)}
+.rrow{padding:12px 16px;border-top:1px solid var(--line)}
+.rrow:first-of-type{border-top:0}
+.rtop{display:flex;align-items:center;gap:10px}
+.rtop .pl{font-size:15px;margin:0;flex:1}
+.rtop .u{font-weight:700;font-size:13px;min-width:52px;text-align:right}
+.rrow details summary{list-style:none;cursor:pointer;color:var(--muted);font-size:12px;margin-top:4px}
+.rrow details summary::-webkit-details-marker{display:none}
+.rrow details .an{margin-top:6px;font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="res">Results</button></nav></header>
+  <main id="main"><div class="empty">Loading…</div></main>
+</div>
+<script>
+// Data comes from SplashMikey: writeups.json (posts by bet key) + all.json (bet details and results).
+const SRC = ['../splashmikey/', 'https://raw.githubusercontent.com/michaelmoshier1-rgb/splashmikey/main/docs/'];
+const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
+let TAB = 'today', P = [];
+try { TAB = localStorage.getItem('ck_tab') || 'today'; } catch (e) {}
+
+async function getJSON(name) {
+  for (const base of SRC) {
+    try { const r = await fetch(base + name + '?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) return await r.json(); } catch (e) {}
+  }
+  return null;
+}
+const etDay = d => new Date(d).toLocaleDateString('en-CA', {timeZone: 'America/New_York'});
+const tm = d => new Date(d).toLocaleTimeString('en-US', {timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit'}) + ' ET';
+const dayLbl = d => new Date(d).toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'short', month: 'numeric', day: 'numeric'});
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const logo = (sp, ab) => ab ? `https://a.espncdn.com/i/teamlogos/${sp}/500/scoreboard/${String(ab).toLowerCase()}.png` : '';
+
+function parse(text) {                       // "NHL 🏒\n\nPlay line\n\nAnalysis"
+  const parts = text.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+  if (parts.length >= 3) return {play: parts[1], an: parts.slice(2).join('\n\n')};
+  const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
+  return {play: lines[1] || lines[0] || '', an: lines.slice(2).join(' ')};
+}
+
+async function load() {
+  const [wu, all] = await Promise.all([getJSON('writeups.json'), getJSON('all.json')]);
+  const bets = {}; ((all && all.bets) || []).forEach(b => bets[b.key] = b);
+  P = Object.entries((wu && wu.posts) || {}).map(([k, w]) => {
+    const b = bets[k] || {}, {play, an} = parse(w.text || '');
+    const sp = b.sport || (/^(\w+)/.exec(w.text || '') || [, ''])[1].toLowerCase();
+    const [away, home] = b.player && b.player.includes(' @ ') ? b.player.split(' @ ') : [b.opp, b.team];
+    return {key: k, sport: sp, start: b.start || w.start, play, an, away, home,
+            res: b.res || null, profit: b.profit, date: etDay(b.start || w.start)};
+  }).filter(p => p.start);
+  render();
+}
+
+function status(p) {
+  if (p.res) return `<span class="tag ${p.res}">${p.res === 'win' ? 'W' : p.res === 'loss' ? 'L' : 'P'}${p.profit != null ? ' ' + (p.profit > 0 ? '+' : '') + p.profit.toFixed(2) + 'u' : ''}</span>`;
+  if (new Date(p.start) <= new Date()) return '<span class="tag live">Live</span>';
+  return '';
+}
+function logos(p) {
+  const a = logo(p.sport, p.away), h = logo(p.sport, p.home);
+  const img = (u, ab) => u ? `<img src="${u}" alt="${esc(ab)}" onerror="this.style.visibility='hidden'">` : '';
+  return `<div class="logos">${img(a, p.away)}<span>@</span>${img(h, p.home)}</div>`;
+}
+
+function today() {
+  const td = etDay(new Date()), now = Date.now();
+  const list = P.filter(p => p.date === td || (p.date > td && !p.res) || (!p.res && new Date(p.start).getTime() <= now && p.date < td));
+  if (!list.length) return '<div class="empty">No plays posted yet today.<br>Write-ups post at 9 AM ET.</div>';
+  const g = {};
+  list.forEach(p => (g[p.sport] = g[p.sport] || []).push(p));
+  const boxes = Object.entries(g).map(([sp, ps]) => [sp, ps.sort((a, b) => a.start.localeCompare(b.start))])
+    .sort((a, b) => a[1][0].start.localeCompare(b[1][0].start));
+  return `<div class="sub"><span>${new Date().toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric'})}</span><span>${list.length} play${list.length > 1 ? 's' : ''}</span></div>` +
+    boxes.map(([sp, ps]) => `<section class="box"><div class="bh"><span>${sp.toUpperCase()} ${EMO[sp] || ''}</span><small>${ps.length} play${ps.length > 1 ? 's' : ''}</small></div>
+      ${ps.map(p => `<div class="play"><div class="meta">${logos(p)}${status(p)}<span class="t">${p.date !== td ? dayLbl(p.start) + ' · ' : ''}${tm(p.start)}</span></div>
+        <p class="pl">${esc(p.play)}</p><p class="an">${esc(p.an)}</p></div>`).join('')}</section>`).join('');
+}
+
+function rec(ps) {
+  const w = ps.filter(p => p.res === 'win').length, l = ps.filter(p => p.res === 'loss').length, pu = ps.filter(p => p.res === 'push').length;
+  const u = ps.reduce((s, p) => s + (p.profit || 0), 0);
+  return {w, l, pu, u, n: ps.length, txt: `${w}-${l}${pu ? '-' + pu : ''}`, roi: ps.length ? u / ps.length * 100 : 0};
+}
+const sgn = (x, d = 2) => (x > 0 ? '+' : '') + x.toFixed(d);
+const cls = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
+
+function results() {
+  const done = P.filter(p => p.res).sort((a, b) => b.start.localeCompare(a.start));
+  if (!done.length) return '<div class="empty">No graded plays yet.<br>Plays land here once their games finish.</div>';
+  const r = rec(done), bySp = {}, byDay = {};
+  done.forEach(p => { (bySp[p.sport] = bySp[p.sport] || []).push(p); (byDay[p.date] = byDay[p.date] || []).push(p); });
+  const stats = `<div class="stats"><div class="st"><b>${r.txt}</b><span>Record</span></div>
+    <div class="st"><b class="${cls(r.u)}">${sgn(r.u, 1)}u</b><span>Units</span></div>
+    <div class="st"><b class="${cls(r.roi)}">${sgn(r.roi, 1)}%</b><span>ROI</span></div>
+    <div class="st"><b>${r.w + r.l ? Math.round(r.w / (r.w + r.l) * 100) : 0}%</b><span>Win rate</span></div></div>`;
+  const sp = `<section class="box"><div class="bh"><span>By sport</span></div><table><tr><th>Sport</th><th>Record</th><th>Units</th><th>ROI</th></tr>
+    ${Object.entries(bySp).sort((a, b) => b[1].length - a[1].length).map(([s, ps]) => { const x = rec(ps);
+      return `<tr><td>${s.toUpperCase()} ${EMO[s] || ''}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>`;
+  const days = Object.entries(byDay).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ps]) => { const x = rec(ps);
+    return `<section class="box"><div class="bh"><span>${dayLbl(ps[0].start)}</span><small>${x.txt} · <span class="${cls(x.u)}">${sgn(x.u)}u</span></small></div>
+      ${ps.sort((a, b) => a.start.localeCompare(b.start)).map(p => `<div class="rrow"><div class="rtop">${logos(p)}<p class="pl">${esc(p.play)}</p>
+        <span class="tag ${p.res}">${p.res === 'win' ? 'W' : p.res === 'loss' ? 'L' : 'P'}</span><span class="u ${cls(p.profit || 0)}">${sgn(p.profit || 0)}u</span></div>
+        <details><summary>${p.sport.toUpperCase()} ${EMO[p.sport] || ''} · ${tm(p.start)} · Analysis</summary><p class="an">${esc(p.an)}</p></details></div>`).join('')}</section>`; }).join('');
+  return stats + sp + days;
+}
+
+function render() {
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
+  document.getElementById('main').innerHTML = TAB === 'res' ? results() : today();
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
+  TAB = b.dataset.t; try { localStorage.setItem('ck_tab', TAB); } catch (e) {} render(); window.scrollTo(0, 0);
+});
+render(); load();
+setInterval(load, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
