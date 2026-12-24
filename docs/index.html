@@ -95,8 +95,7 @@ body::before{background:linear-gradient(to bottom,#000 0,#000 150px,#06200c 40%,
 .sbox .pd{color:var(--muted);font-size:13px;margin-top:8px}
 .sbox .spt td,.sbox .spt th{padding:9px 0 9px 6px;font-size:14px}.sbox .spt td:first-child{font-weight:700;padding-left:0}
 .meta2{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;line-height:1.6}.meta2 b{color:var(--text)}
-.stk{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px}
-.stk.hot{background:rgba(48,209,88,.14);color:var(--win)}.stk.cold{background:rgba(100,170,255,.14);color:#7cb8ff}
+.stk{position:absolute;top:12px;right:14px;display:flex;align-items:center;gap:3px;font-weight:800;font-size:16px;line-height:1}
 </style>
 </head>
 <body>
@@ -223,6 +222,13 @@ function chartSVG(pts, up, zero) {
     <path d="${line}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
   </svg><span class="cdot" style="left:${(X(last.t) / W * 100).toFixed(2)}%;top:${(Y(last.y) / H * 100).toFixed(2)}%;background:${c}"></span>`;
 }
+function streakBadge(n, hot) {          // same flame / snowflake as Bet Slip
+  const c = hot ? '#ff9f0a' : '#64d2ff';
+  const ico = hot
+    ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="${c}"><path d="M12 2c.6 3.2-1 5.2-2.6 7C7.8 10.8 6 12.7 6 15.5 6 19.1 8.7 22 12 22s6-2.9 6-6.5c0-2.4-1.1-4.2-2.3-5.6-.2 1.5-.9 2.6-2 3.2.4-3.6-.6-7.6-1.7-11.1zm0 18c-1.7 0-3-1.4-3-3.1 0-1.4.9-2.3 1.8-3.2.5-.5 1-1 1.3-1.7.8 1.1 2.9 2.6 2.9 4.9 0 1.7-1.3 3.1-3 3.1z"/></svg>`
+    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2.5L15 4M9 20l3-2.5 3 2.5M4.3 10.3l3.7.7-1.2 3.6M19.7 13.7l-3.7-.7 1.2-3.6M4.3 13.7L8 13l-1.2-3.6M19.7 10.3L16 11l1.2 3.6"/></svg>`;
+  return `<div class="stk" style="color:${c}">${ico}<span>${n}</span></div>`;
+}
 function results() {
   const done = P.filter(p => p.res).sort((a, b) => a.start.localeCompare(b.start));
   const pend = P.filter(p => !p.res).length;
@@ -246,13 +252,13 @@ function results() {
     <div class="cwrap">${chartSVG(smoothPts(pts, rg !== 1), chg >= 0, rg === 0)}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
     <div class="duo">
-      <section class="sbox"><div class="lbl">All time</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
+      <section class="sbox" style="position:relative"><div class="lbl">All time</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
         <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>
         ${(() => { const dd = {}; done.forEach(p => dd[p.date] = (dd[p.date] || 0) + (p.profit || 0));
           const days = Object.keys(dd).sort().reverse().filter(d => Math.abs(dd[d]) > 0.0001);
           if (!days.length) return ''; const up = dd[days[0]] > 0; let n = 0;
           for (const d of days) { if ((dd[d] > 0) === up) n++; else break; }
-          return n >= 2 ? `<div class="stk ${up ? 'hot' : 'cold'}">${up ? '🔥' : '🥶'} ${n}-day ${up ? 'win' : 'losing'} streak</div>` : ''; })()}
+          return n >= 2 ? streakBadge(n, up) : ''; })()}
         ${pend ? `<div class="pd">${pend} pending</div>` : ''}</section>
       <section class="sbox"><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
         ${Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps]) => { const x = rec(ps);
