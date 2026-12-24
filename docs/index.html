@@ -250,10 +250,9 @@ function results() {
   const clvs = done.map(p => p.clv).filter(x => x != null), clv = clvs.length ? clvs.reduce((a, b) => a + b, 0) / clvs.length * 100 : null;
   const bySp = {};
   done.forEach(p => (bySp[p.sport] = bySp[p.sport] || []).push(p));
-  return `<section class="cbox"><div class="big"><b>${sgn(r.u)}u</b><span class="roi">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></span></div>
-    ${(() => { const rp = rg === 0 ? tdp : done.filter(p => new Date(p.start).getTime() >= from), x = rec(rp);
-      const lbl = {ALL: 'Today', '1D': 'Past day', '1W': 'Past week', '1M': 'Past month', '3M': 'Past 3 months', YTD: 'Year to date'}[RANGE];
-      return `<div class="chg"><span class="${cls(x.u)}">${x.u < 0 ? '▼' : '▲'} ${Math.abs(x.u).toFixed(2)}u (${x.txt})</span> ${lbl}</div>`; })()}
+  const rr = rec(rg === 0 ? done : done.filter(p => new Date(p.start).getTime() >= from));   // headline follows the selected range
+  return `<section class="cbox"><div class="big"><b>${sgn(rr.u)}u</b><span class="roi">ROI <em class="${cls(rr.roi)}">${sgn(rr.roi, 1)}%</em></span></div>
+    <div class="chg"><span class="${cls(tr.u)}">${tr.u < 0 ? '▼' : '▲'} ${Math.abs(tr.u).toFixed(2)}u (${tr.txt})</span> Today</div>
     <div class="cwrap">${chartSVG(smoothPts(pts, rg !== 1), chg >= 0, rg === 0)}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
     <div class="duo">
