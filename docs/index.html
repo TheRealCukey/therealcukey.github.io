@@ -118,7 +118,7 @@ function today() {
   const boxes = Object.entries(g).map(([sp, ps]) => [sp, ps.sort((a, b) => a.start.localeCompare(b.start))])
     .sort((a, b) => a[1][0].start.localeCompare(b[1][0].start));
   return `<div class="sub"><span>${new Date().toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric'})}</span><span>${list.length} play${list.length > 1 ? 's' : ''}</span></div>` +
-    boxes.map(([sp, ps]) => `<section class="box"><div class="bh"><span>${sp.toUpperCase()} ${EMO[sp] || ''}</span><small>${ps.length} play${ps.length > 1 ? 's' : ''}</small></div>
+    boxes.map(([sp, ps]) => `<section class="box"><div class="bh"><span>${sp.toUpperCase()}</span><small>${ps.length} play${ps.length > 1 ? 's' : ''}</small></div>
       ${ps.map(p => `<div class="play"><div class="meta"><span class="t">${p.date !== td ? dayLbl(p.start) + ' · ' : ''}${tm(p.start)}</span><span class="r">${status(p)}${logos(p)}</span></div>
         <p class="pl">${esc(p.play)}</p><p class="an">${esc(p.an)}</p></div>`).join('')}</section>`).join('');
 }
@@ -142,12 +142,12 @@ function results() {
     <div class="st"><b>${r.w + r.l ? Math.round(r.w / (r.w + r.l) * 100) : 0}%</b><span>Win rate</span></div></div>`;
   const sp = `<section class="box"><div class="bh"><span>By sport</span></div><table><tr><th>Sport</th><th>Record</th><th>Units</th><th>ROI</th></tr>
     ${Object.entries(bySp).sort((a, b) => b[1].length - a[1].length).map(([s, ps]) => { const x = rec(ps);
-      return `<tr><td>${s.toUpperCase()} ${EMO[s] || ''}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>`;
+      return `<tr><td>${s.toUpperCase()}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>`;
   const days = Object.entries(byDay).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ps]) => { const x = rec(ps);
     return `<section class="box"><div class="bh"><span>${dayLbl(ps[0].start)}</span><small>${x.txt} · <span class="${cls(x.u)}">${sgn(x.u)}u</span></small></div>
       ${ps.sort((a, b) => a.start.localeCompare(b.start)).map(p => `<div class="rrow"><div class="rtop">${logos(p)}<p class="pl">${esc(p.play)}</p>
         <span class="tag ${p.res}">${p.res === 'win' ? 'W' : p.res === 'loss' ? 'L' : 'P'}</span><span class="u ${cls(p.profit || 0)}">${sgn(p.profit || 0)}u</span></div>
-        <details><summary>${p.sport.toUpperCase()} ${EMO[p.sport] || ''} · ${tm(p.start)} · Analysis</summary><p class="an">${esc(p.an)}</p></details></div>`).join('')}</section>`; }).join('');
+        <details><summary>${p.sport.toUpperCase()} · ${tm(p.start)} · Analysis</summary><p class="an">${esc(p.an)}</p></details></div>`).join('')}</section>`; }).join('');
   return stats + sp + days;
 }
 
