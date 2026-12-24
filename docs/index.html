@@ -77,6 +77,23 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 header{background:linear-gradient(to bottom,#000 85%,rgba(0,0,0,0))}
 body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(dimples.svg?v=2) 0 0/140px 140px repeat;-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 170px,rgba(0,0,0,.35) 45%,#000 85%);mask-image:linear-gradient(to bottom,transparent 0,transparent 170px,rgba(0,0,0,.35) 45%,#000 85%)}
 body::before{background:linear-gradient(to bottom,#000 0,#000 150px,#06200c 40%,#14501c 75%,#2a7a26 100%) !important}
+.cbox{background:var(--card);border:1px solid #2c5e22;border-radius:18px;margin-top:14px;padding:16px 16px 10px}
+.big{display:flex;align-items:baseline;gap:10px}.big b{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.big .roi{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.5px}.big .roi em{font-style:normal;font-size:16px}
+.chg{color:var(--muted);font-size:14px;margin-top:2px}.chg span{font-weight:700;margin-right:4px}.chg span:not(.pos):not(.neg){color:var(--muted)}
+.cwrap{position:relative;height:200px;margin:10px -4px 4px}.chart{width:100%;height:100%;display:block}
+.cdot{position:absolute;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%)}
+.rng{display:flex;justify-content:space-between;padding-top:6px}
+.rng button{appearance:none;border:0;background:none;color:var(--muted);font-family:inherit;font-size:14px;font-weight:600;padding:6px 10px;border-radius:9px;cursor:pointer}
+.rng button.on{background:#5fd03c;color:#05200a}
+.duo{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+@media(min-width:560px){.duo{grid-template-columns:1fr 1.4fr}}
+.sbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.sbox .lbl{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+.sbox .v{font-size:26px;font-weight:800}.sbox .rc{font-size:20px;font-weight:800;margin:2px 0 6px}
+.sbox .kv{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.5px;margin-top:3px}.sbox .kv em{font-style:normal;font-size:15px;margin-left:6px}
+.sbox .pd{color:var(--muted);font-size:13px;margin-top:8px}
+.sbox .spt td,.sbox .spt th{padding:9px 0 9px 6px;font-size:14px}.sbox .spt td:first-child{font-weight:700;padding-left:0}
 </style>
 </head>
 <body>
@@ -119,7 +136,7 @@ async function load() {
     const sp = b.sport || (/^(\w+)/.exec(w.text || '') || [, ''])[1].toLowerCase();
     const [away, home] = b.player && b.player.includes(' @ ') ? b.player.split(' @ ') : [b.opp, b.team];
     return {key: k, sport: sp, start: b.start || w.start, play, an, away, home,
-            res: b.res || null, profit: b.profit, date: etDay(b.start || w.start)};
+            res: b.res || null, profit: b.profit, clv: b.clv, date: etDay(b.start || w.start)};
   }).filter(p => p.start);
   render();
 }
@@ -157,24 +174,59 @@ function rec(ps) {
 const sgn = (x, d = 2) => (x > 0 ? '+' : '') + x.toFixed(d);
 const cls = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
 
+let RANGE = 'ALL';
+const RANGES = [['1D', 1], ['1W', 7], ['1M', 30], ['3M', 91], ['YTD', 'ytd'], ['ALL', 0]];
+function series(done) {
+  let cum = 0;
+  return done.map(p => ({t: new Date(p.start).getTime(), y: (cum += p.profit || 0)}));
+}
+function chartSVG(pts, up, zero) {
+  const W = 600, H = 220, pad = 6;
+  if (pts.length < 2) pts = pts.length ? [{t: pts[0].t - 1, y: pts[0].y}, pts[0]] : [{t: 0, y: 0}, {t: 1, y: 0}];
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
+  const ys = pts.map(p => p.y), lo = Math.min(...ys, zero ? 0 : Infinity), hi = Math.max(...ys, zero ? 0 : -Infinity), span = (hi - lo) || 1;
+  const X = t => pad + (W - 2 * pad) * (t1 === t0 ? 1 : (t - t0) / (t1 - t0));
+  const Y = y => pad + 10 + (H - 2 * pad - 30) * (1 - (y - lo) / span);
+  const line = pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.t).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
+  const c = up ? '#5fd03c' : '#ff453a', last = pts[pts.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart">
+    <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".32"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line}L${X(last.t).toFixed(1)},${H}L${X(pts[0].t).toFixed(1)},${H}Z" fill="url(#fg)"/>
+    ${lo <= 0 && hi >= 0 ? '' : '<!--'}<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e96" stroke-width="1.5" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"/>${lo <= 0 && hi >= 0 ? '' : '-->'}
+    <path d="${line}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+  </svg><span class="cdot" style="left:${(X(last.t) / W * 100).toFixed(2)}%;top:${(Y(last.y) / H * 100).toFixed(2)}%;background:${c}"></span>`;
+}
 function results() {
-  const done = P.filter(p => p.res).sort((a, b) => b.start.localeCompare(a.start));
-  if (!done.length) return '<div class="empty">No graded plays yet.<br>Plays land here once their games finish.</div>';
-  const r = rec(done), bySp = {}, byDay = {};
-  done.forEach(p => { (bySp[p.sport] = bySp[p.sport] || []).push(p); (byDay[p.date] = byDay[p.date] || []).push(p); });
-  const stats = `<div class="stats"><div class="st"><b>${r.txt}</b><span>Record</span></div>
-    <div class="st"><b class="${cls(r.u)}">${sgn(r.u, 1)}u</b><span>Units</span></div>
-    <div class="st"><b class="${cls(r.roi)}">${sgn(r.roi, 1)}%</b><span>ROI</span></div>
-    <div class="st"><b>${r.w + r.l ? Math.round(r.w / (r.w + r.l) * 100) : 0}%</b><span>Win rate</span></div></div>`;
-  const sp = `<section class="box"><div class="bh"><span>By sport</span></div><table><tr><th>Sport</th><th>Record</th><th>Units</th><th>ROI</th></tr>
-    ${Object.entries(bySp).sort((a, b) => b[1].length - a[1].length).map(([s, ps]) => { const x = rec(ps);
-      return `<tr><td>${s.toUpperCase()}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>`;
-  const days = Object.entries(byDay).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ps]) => { const x = rec(ps);
-    return `<section class="box"><div class="bh"><span>${dayLbl(ps[0].start)}</span><small>${x.txt} · <span class="${cls(x.u)}">${sgn(x.u)}u</span></small></div>
-      ${ps.sort((a, b) => a.start.localeCompare(b.start)).map(p => `<div class="rrow"><div class="rtop">${logos(p)}<p class="pl">${esc(p.play)}</p>
-        <span class="tag ${p.res}">${p.res === 'win' ? 'W' : p.res === 'loss' ? 'L' : 'P'}</span><span class="u ${cls(p.profit || 0)}">${sgn(p.profit || 0)}u</span></div>
-        <details><summary>${p.sport.toUpperCase()} · ${tm(p.start)} · Analysis</summary><p class="an">${esc(p.an)}</p></details></div>`).join('')}</section>`; }).join('');
-  return stats + sp + days;
+  const done = P.filter(p => p.res).sort((a, b) => a.start.localeCompare(b.start));
+  const pend = P.filter(p => !p.res).length;
+  if (!done.length) return '<div class="empty">No graded plays yet.</div>';
+  const r = rec(done), now = Date.now(), td = etDay(new Date());
+  const rg = RANGES.find(x => x[0] === RANGE)[1];
+  const from = rg === 0 ? -Infinity : rg === 'ytd' ? new Date(new Date().getFullYear() + '-01-01T00:00-05:00').getTime() : now - rg * 864e5;
+  const all = series(done), before = all.filter(p => p.t < from), inR = all.filter(p => p.t >= from);
+  const base = before.length ? before[before.length - 1].y : 0;
+  const pts = [{t: before.length ? before[before.length - 1].t : (all[0].t - 864e5), y: base}, ...inR];
+  if (rg !== 0) pts[0].t = Math.max(pts[0].t, from);
+  const chg = (inR.length ? inR[inR.length - 1].y : base) - base;
+  const tdp = done.filter(p => p.date === td), tr = rec(tdp);
+  const clvs = done.map(p => p.clv).filter(x => x != null), clv = clvs.length ? clvs.reduce((a, b) => a + b, 0) / clvs.length * 100 : null;
+  const bySp = {};
+  done.forEach(p => (bySp[p.sport] = bySp[p.sport] || []).push(p));
+  return `<section class="cbox"><div class="big"><b>${sgn(r.u)}u</b><span class="roi">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></span></div>
+    ${(() => { const rp = rg === 0 ? tdp : done.filter(p => new Date(p.start).getTime() >= from), x = rec(rp);
+      const lbl = {ALL: 'Today', '1D': 'Past day', '1W': 'Past week', '1M': 'Past month', '3M': 'Past 3 months', YTD: 'Year to date'}[RANGE];
+      return `<div class="chg"><span class="${cls(x.u)}">${x.u < 0 ? '▼' : '▲'} ${Math.abs(x.u).toFixed(2)}u (${x.txt})</span> ${lbl}</div>`; })()}
+    <div class="cwrap">${chartSVG(pts, chg >= 0, rg === 0)}</div>
+    <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
+    <div class="duo">
+      <section class="sbox"><div class="lbl">All time</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
+        <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>
+        ${clv != null ? `<div class="kv">CLV <em class="${clv >= 0 ? 'pos' : 'neg'}">${sgn(clv, 1)}%</em></div>` : ''}
+        ${pend ? `<div class="pd">${pend} pending</div>` : ''}</section>
+      <section class="sbox"><div class="lbl">By sport</div><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
+        ${Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps]) => { const x = rec(ps);
+          return `<tr><td>${sp.toUpperCase()}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
+    </div>`;
 }
 
 function archives() {
@@ -199,6 +251,7 @@ function render() {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   const m = document.getElementById('main');
   m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : today();
+  m.querySelectorAll('.rng button').forEach(bt => bt.onclick = () => { RANGE = bt.dataset.r; render(); });
   m.querySelectorAll('details.day').forEach(el => el.ontoggle = () => el.open ? AOPEN.add(el.dataset.d) : AOPEN.delete(el.dataset.d));
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
