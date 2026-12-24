@@ -72,6 +72,9 @@ td:first-child,th:first-child{text-align:left}
 .pl.win{color:var(--win)}.pl.loss{color:var(--loss)}.pl.push{color:var(--push)}
 .top{display:flex;align-items:center;padding:2px 2px 16px}
 .logo{height:40px;width:auto;display:block}
+body{background:transparent}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,#000 0,#000 150px,#04140a 40%,#0a2e12 75%,#14501c 100%)}
+header{background:linear-gradient(to bottom,#000 85%,rgba(0,0,0,0))}
 </style>
 </head>
 <body>
