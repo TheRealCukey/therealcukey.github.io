@@ -95,6 +95,8 @@ body::before{background:linear-gradient(to bottom,#000 0,#000 150px,#06200c 40%,
 .sbox .pd{color:var(--muted);font-size:13px;margin-top:8px}
 .sbox .spt td,.sbox .spt th{padding:9px 0 9px 6px;font-size:14px}.sbox .spt td:first-child{font-weight:700;padding-left:0}
 .meta2{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;line-height:1.6}.meta2 b{color:var(--text)}
+.stk{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px}
+.stk.hot{background:rgba(48,209,88,.14);color:var(--win)}.stk.cold{background:rgba(100,170,255,.14);color:#7cb8ff}
 </style>
 </head>
 <body>
@@ -246,6 +248,11 @@ function results() {
     <div class="duo">
       <section class="sbox"><div class="lbl">All time</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
         <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>
+        ${(() => { const dd = {}; done.forEach(p => dd[p.date] = (dd[p.date] || 0) + (p.profit || 0));
+          const days = Object.keys(dd).sort().reverse().filter(d => Math.abs(dd[d]) > 0.0001);
+          if (!days.length) return ''; const up = dd[days[0]] > 0; let n = 0;
+          for (const d of days) { if ((dd[d] > 0) === up) n++; else break; }
+          return n >= 2 ? `<div class="stk ${up ? 'hot' : 'cold'}">${up ? '🔥' : '🥶'} ${n}-day ${up ? 'win' : 'losing'} streak</div>` : ''; })()}
         ${pend ? `<div class="pd">${pend} pending</div>` : ''}</section>
       <section class="sbox"><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
         ${Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps]) => { const x = rec(ps);
