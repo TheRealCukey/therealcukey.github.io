@@ -156,7 +156,7 @@ function logos(p) {
 
 function today() {
   const td = etDay(new Date()), now = Date.now();
-  const list = P.filter(p => p.date === td || (p.date > td && !p.res) || (!p.res && new Date(p.start).getTime() <= now && p.date < td));
+  const list = P.filter(p => p.date === td || (!p.res && new Date(p.start).getTime() <= now && p.date < td));   // today's games (+ late games still live past midnight)
   if (!list.length) return '<div class="empty">No plays posted yet today.<br>Write-ups post at 9 AM ET.</div>';
   const g = {};
   list.forEach(p => (g[p.sport] = g[p.sport] || []).push(p));
