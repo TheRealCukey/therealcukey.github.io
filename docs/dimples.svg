@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="0 0 140 140">
+<defs><g id="d"><ellipse cx="0" cy="0" rx="9" ry="6.5" fill="#06240b" opacity=".55"/><ellipse cx="0" cy="1.2" rx="6.5" ry="4.2" fill="#0a3311" opacity=".9"/><path d="M-6 -3.2 Q0 -7 6 -3.2" fill="none" stroke="#7fd65a" stroke-width="1.6" stroke-linecap="round" opacity=".35"/></g></defs>
+<use href="#d" transform="translate(22 24)"/>
+<use href="#d" transform="translate(92 12)"/>
+<use href="#d" transform="translate(62 62)"/>
+<use href="#d" transform="translate(124 78)"/>
+<use href="#d" transform="translate(18 104)"/>
+<use href="#d" transform="translate(86 118)"/>
+<use href="#d" transform="translate(-10 -8)"/>
+<use href="#d" transform="translate(-10 132)"/>
+<use href="#d" transform="translate(130 -8)"/>
+<use href="#d" transform="translate(130 132)"/>
+<use href="#d" transform="translate(50 -4)"/>
+<use href="#d" transform="translate(50 136)"/>
+</svg>

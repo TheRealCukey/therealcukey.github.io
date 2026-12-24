@@ -75,6 +75,8 @@ td:first-child,th:first-child{text-align:left}
 body{background:transparent}
 body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,#000 0,#000 150px,#04140a 40%,#0a2e12 75%,#14501c 100%)}
 header{background:linear-gradient(to bottom,#000 85%,rgba(0,0,0,0))}
+body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(dimples.svg?v=2) 0 0/140px 140px repeat;-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 170px,rgba(0,0,0,.35) 45%,#000 85%);mask-image:linear-gradient(to bottom,transparent 0,transparent 170px,rgba(0,0,0,.35) 45%,#000 85%)}
+body::before{background:linear-gradient(to bottom,#000 0,#000 150px,#06200c 40%,#14501c 75%,#2a7a26 100%) !important}
 </style>
 </head>
 <body>
