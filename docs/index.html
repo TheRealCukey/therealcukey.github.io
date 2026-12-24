@@ -12,7 +12,7 @@
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:680px;margin:0 auto;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 0}
-nav{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
 nav button{appearance:none;background:none;border:0;color:var(--muted);font:600 15px inherit;padding:12px 0 11px;border-bottom:2px solid transparent;cursor:pointer}
 nav button.on{color:var(--text);border-bottom-color:var(--text)}
 .sub{color:var(--muted);font-size:12px;padding:12px 2px 4px;display:flex;justify-content:space-between}
@@ -52,11 +52,25 @@ td:first-child,th:first-child{text-align:left}
 .rrow details summary{list-style:none;cursor:pointer;color:var(--muted);font-size:12px;margin-top:4px}
 .rrow details summary::-webkit-details-marker{display:none}
 .rrow details .an{margin-top:6px;font-size:13.5px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden}
+.day>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 16px;font-weight:700;font-size:15px}
+.day>summary::-webkit-details-marker{display:none}
+.day>summary .chev{color:var(--muted);font-size:12px;transition:transform .15s;display:inline-block}
+.day[open]>summary .chev{transform:rotate(90deg)}
+.day>summary .dr{margin-left:auto;display:flex;gap:10px;font-size:13.5px;white-space:nowrap}
+.day>summary .dr span{min-width:44px;text-align:right}
+.spt-h{padding:10px 16px 8px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.6px;background:#09090b}
+.aplay{padding:12px 16px 14px;border-top:1px solid var(--line)}
+.spt-h+.aplay{border-top:0}
+.aplay .ptl{display:flex;align-items:baseline;gap:8px;margin:0 0 5px}
+.aplay .ptl .pl{margin:0;font-size:16px}
+.aplay .ptl .pu{font-weight:700;font-size:13px;white-space:nowrap}
+.pl.win{color:var(--win)}.pl.loss{color:var(--loss)}.pl.push{color:var(--push)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="res">Results</button></nav></header>
+  <header><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="res">Results</button><button data-t="arc">Archives</button></nav></header>
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
 <script>
@@ -64,6 +78,7 @@ td:first-child,th:first-child{text-align:left}
 const SRC = ['../splashmikey/', 'https://raw.githubusercontent.com/michaelmoshier1-rgb/splashmikey/main/docs/'];
 const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
 let TAB = 'today', P = [];
+const AOPEN = new Set();
 try { TAB = localStorage.getItem('ck_tab') || 'today'; } catch (e) {}
 
 async function getJSON(name) {
@@ -151,9 +166,29 @@ function results() {
   return stats + sp + days;
 }
 
+function archives() {
+  if (!P.length) return '<div class="empty">No write-ups yet.</div>';
+  const byDay = {};
+  P.forEach(p => (byDay[p.date] = byDay[p.date] || []).push(p));
+  return Object.entries(byDay).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ps]) => {
+    const g = ps.filter(p => p.res), x = rec(g), sp = {};
+    ps.forEach(p => (sp[p.sport] = sp[p.sport] || []).push(p));
+    const sports = Object.entries(sp).map(([s, l]) => [s, l.sort((a, b) => a.start.localeCompare(b.start))])
+      .sort((a, b) => a[1][0].start.localeCompare(b[1][0].start));
+    const right = g.length ? `<span class="${cls(x.w - x.l)}">${x.txt}</span><span class="${cls(x.u)}">${sgn(x.u)}u</span>` : '<span style="color:var(--muted)">Pending</span>';
+    return `<details class="day" data-d="${d}"${AOPEN.has(d) ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}<span class="dr">${right}</span></summary>
+      ${sports.map(([s, l]) => `<div class="spt-h">${s.toUpperCase()}</div>${l.map(p => `<div class="aplay">
+        <div class="meta"><span class="t">${tm(p.start)}</span><span class="r">${!p.res && new Date(p.start) <= new Date() ? status(p) : ''}${logos(p)}</span></div>
+        <div class="ptl"><p class="pl ${p.res || ''}">${esc(p.play)}</p>${p.res ? `<span class="pu ${cls(p.profit || 0)}">${sgn(p.profit || 0)}u</span>` : ''}</div>
+        <p class="an">${esc(p.an)}</p></div>`).join('')}`).join('')}</details>`;
+  }).join('');
+}
+
 function render() {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
-  document.getElementById('main').innerHTML = TAB === 'res' ? results() : today();
+  const m = document.getElementById('main');
+  m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : today();
+  m.querySelectorAll('details.day').forEach(el => el.ontoggle = () => el.open ? AOPEN.add(el.dataset.d) : AOPEN.delete(el.dataset.d));
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
   TAB = b.dataset.t; try { localStorage.setItem('ck_tab', TAB); } catch (e) {} render(); window.scrollTo(0, 0);
