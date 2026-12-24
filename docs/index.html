@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Today's Plays</title>
+<link rel="icon" href="icon.png?v=1">
+<link rel="apple-touch-icon" href="icon.png?v=1">
 <style>
 :root{--bg:#000;--card:#0e0e10;--line:#222226;--text:#fff;--muted:#8e8e96;--win:#30d158;--loss:#ff453a;--push:#a1a1aa;--live:#ffd60a}
 *{box-sizing:border-box}
@@ -13,7 +15,7 @@ html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-
 .wrap{max-width:680px;margin:0 auto;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 0}
 nav{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
-nav button{appearance:none;background:none;border:0;color:var(--muted);font-family:inherit;font-weight:700;font-size:18px;padding:18px 0 16px;border-bottom:3px solid transparent;cursor:pointer}
+nav button{appearance:none;background:none;border:0;color:var(--muted);font-family:inherit;font-weight:700;font-size:17px;white-space:nowrap;padding:16px 0 14px;border-bottom:3px solid transparent;cursor:pointer}
 nav button.on{color:var(--text);border-bottom-color:var(--text)}
 .sub{color:var(--muted);font-size:12px;padding:12px 2px 4px;display:flex;justify-content:space-between}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:14px;overflow:hidden}
@@ -66,11 +68,13 @@ td:first-child,th:first-child{text-align:left}
 .aplay .ptl .pl{margin:0;font-size:16px}
 .aplay .ptl .pu{font-weight:700;font-size:13px;white-space:nowrap}
 .pl.win{color:var(--win)}.pl.loss{color:var(--loss)}.pl.push{color:var(--push)}
+.top{display:flex;align-items:center;padding:2px 2px 4px}
+.logo{height:40px;width:auto;display:block}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="res">Results</button><button data-t="arc">Archives</button></nav></header>
+  <header><div class="top"><img class="logo" src="logo.png?v=1" alt=""></div><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="res">Results</button><button data-t="arc">Archives</button></nav></header>
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
 <script>
