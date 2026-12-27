@@ -279,7 +279,7 @@ function archives() {
     ps.forEach(p => (sp[p.sport] = sp[p.sport] || []).push(p));
     const sports = Object.entries(sp).map(([s, l]) => [s, l.sort((a, b) => a.start.localeCompare(b.start))])
       .sort((a, b) => a[1][0].start.localeCompare(b[1][0].start));
-    const right = g.length ? `<span class="${cls(x.w - x.l)}">${x.txt}</span><span class="${cls(x.u)}">${sgn(x.u)}u</span>` : '<span style="color:var(--muted)">Pending</span>';
+    const right = g.length ? `<span class="${cls(x.u)}">${x.txt}</span><span class="${cls(x.u)}">${sgn(x.u)}u</span>` : '<span style="color:var(--muted)">Pending</span>';
     return `<details class="day" data-d="${d}"${AOPEN.has(d) ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}<span class="dr">${right}</span></summary>
       ${sports.map(([s, l]) => `<div class="spt-h">${s.toUpperCase()}</div>${l.map(p => `<div class="aplay">
         <div class="meta"><span class="t">${tm(p.start)}</span><span class="r">${!p.res && new Date(p.start) <= new Date() ? status(p) : ''}${logos(p)}</span></div>
