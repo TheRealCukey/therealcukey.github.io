@@ -144,7 +144,7 @@ async function load() {
     const sp = b.sport || (/^(\w+)/.exec(w.text || '') || [, ''])[1].toLowerCase();
     const [away, home] = b.player && b.player.includes(' @ ') ? b.player.split(' @ ') : [b.opp, b.team];
     return {key: k, sport: sp, start: b.start || w.start, play, an, away, home,
-            res: b.res || null, profit: b.profit, clv: b.clv, date: etDay(b.start || w.start)};
+            res: b.res || null, profit: b.profit, clv: b.clv, known: !!bets[k], date: etDay(b.start || w.start)};
   }).filter(p => p.start);
   render();
 }
@@ -162,7 +162,7 @@ function logos(p) {
 
 function today() {
   const td = etDay(new Date()), now = Date.now();
-  const list = P.filter(p => p.date === td || (!p.res && new Date(p.start).getTime() <= now && p.date < td));   // today's games (+ late games still live past midnight)
+  const list = P.filter(p => p.date === td || (p.known && !p.res && new Date(p.start).getTime() <= now && p.date < td && p.date >= etDay(now - 864e5)));   // today's games (+ late games still live past midnight)
   if (!list.length) return '<div class="ecenter"><div class="empty ebox">Plays post 9AM EST</div></div>';
   const g = {};
   list.forEach(p => (g[p.sport] = g[p.sport] || []).push(p));
