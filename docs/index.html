@@ -145,7 +145,7 @@ async function load() {
     const [away, home] = b.player && b.player.includes(' @ ') ? b.player.split(' @ ') : [b.opp, b.team];
     return {key: k, sport: sp, start: b.start || w.start, play, an, away, home,
             res: b.res || null, profit: b.profit, clv: b.clv, known: !!bets[k], date: etDay(b.start || w.start)};
-  }).filter(p => p.start);
+  }).filter(p => p.start && p.known);   // only plays still in +All (ATS Tally was removed Dec 27)
   render();
 }
 
