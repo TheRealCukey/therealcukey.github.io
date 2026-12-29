@@ -101,6 +101,8 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .arc .day:first-child{border-top:0}
 .ecenter{min-height:calc(100vh - 210px);min-height:calc(100dvh - 210px);display:flex;align-items:center;justify-content:center}
 .ebox{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:0;padding:22px 16px;color:var(--text);font-weight:600}
+.un{color:#ffd60a;font-weight:700;font-size:.8em;white-space:nowrap}
+.rnote{color:var(--muted);font-size:12.5px;line-height:1.45;margin:12px 4px 0;background:rgba(0,0,0,.55);border-radius:10px;padding:8px 10px}
 </style>
 </head>
 <body>
@@ -109,15 +111,16 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
 <script>
-// Data comes from SplashMikey: writeups.json (posts by bet key) + all.json (bet details and results).
+// Plays, results and archives are Bet Slip's +Both tab, bet for bet (early.json -> both); the analysis is SplashMikey's writeups.json.
+const BOTH = ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/', 'https://michaelmoshier1-rgb.github.io/bet-slip/'];
 const SRC = ['../splashmikey/', 'https://raw.githubusercontent.com/michaelmoshier1-rgb/splashmikey/main/docs/'];
 const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
 let TAB = 'today', P = [], UPD = null;
 const AOPEN = new Set();
 try { TAB = localStorage.getItem('ck_tab') || 'today'; } catch (e) {}
 
-async function getJSON(name) {
-  for (const base of SRC) {
+async function getJSON(name, src = SRC) {
+  for (const base of src) {
     try { const r = await fetch(base + name + '?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) return await r.json(); } catch (e) {}
   }
   return null;
@@ -136,18 +139,29 @@ function parse(text) {                       // "NHL 🏒\n\nPlay line\n\nAnalys
 }
 
 async function load() {
-  const [wu, all] = await Promise.all([getJSON('writeups.json'), getJSON('all.json')]);
-  UPD = (all && all.updated) || (wu && wu.updated) || null;
-  const bets = {}; ((all && all.bets) || []).forEach(b => bets[b.key] = b);
-  P = Object.entries((wu && wu.posts) || {}).map(([k, w]) => {
-    const b = bets[k] || {}, {play, an} = parse(w.text || '');
-    const sp = b.sport || (/^(\w+)/.exec(w.text || '') || [, ''])[1].toLowerCase();
-    const [away, home] = b.player && b.player.includes(' @ ') ? b.player.split(' @ ') : [b.opp, b.team];
-    return {key: k, sport: sp, start: b.start || w.start, play, an, away, home,
-            res: b.res || null, profit: b.profit, clv: b.clv, known: !!bets[k], date: etDay(b.start || w.start)};
-  }).filter(p => p.start && p.known);   // only plays still in +All (ATS Tally was removed Dec 27)
+  const [wu, early] = await Promise.all([getJSON('writeups.json'), getJSON('early.json', BOTH)]);
+  const both = early && early.both; if (!both) return;            // keep what's on screen if the feed can't be reached
+  UPD = both.updated;
+  const posts = (wu && wu.posts) || {};
+  P = both.bets.map(b => { const w = posts[b.key], p = w ? parse(w.text || '') : {};
+    return {key: b.key, sport: b.sport, mkt: b.mkt, start: b.start, play: playText(b), an: p.an || valueText(b), away: b.away, home: b.home, al: b.away_logo, hl: b.home_logo, units: b.units, posted: !!w,
+            res: ['win', 'loss', 'push'].includes(b.result) ? b.result : null, profit: b.profit, clv: b.clv, known: true, replay: b.replay, date: etDay(b.start)}; });
   render();
 }
+const am = x => (x > 0 ? '+' : '') + Math.round(x), num = x => x === 0 ? 'PK' : (x > 0 ? '+' : '') + x;
+function playText(b) {
+  if (b.mkt === 'total') return `${b.away_name}/${b.home_name} ${b.side === 'over' ? 'o' : 'u'}${b.line} (${am(b.price)})`;
+  return `${b.side === 'home' ? b.home_name : b.away_name} ${num(b.side === 'home' ? b.line : -b.line)} (${am(b.price)})`;
+}
+function valueText(b) {                    // plays with no write-up: our number against the line, and where it closed
+  const h = b.side === 'home' ? 1 : -1, tot = b.mkt === 'total', f = b.our_line, s = x => tot ? '' + x : num(h * x); let t = '';
+  if (f != null) { const r = Math.round(f * 10) / 10, gap = Math.abs(Math.round((r - b.line) * 10) / 10);
+    t = `Our ratings make it ${s(r)}, ${gap} point${gap === 1 ? '' : 's'} better than the ${s(b.line)} we got.`; }
+  if (b.close_final && b.close != null) t += ` The line closed at ${s(b.close)}.`;
+  return t.trim();
+}
+const out = p => p.date < etDay(new Date()) || (p.date === etDay(new Date()) && (p.posted || new Date().toLocaleTimeString('en-GB', {timeZone: 'America/New_York'}) >= '09:20'));   // a day's plays go up with the 9 AM write-ups
+const note = () => { const n = P.filter(p => p.replay).length; return n ? `<p class="rnote">${n} of ${P.length} plays are a model replay: what both models would have locked, at the lines recorded at the time.</p>` : ''; };
 
 function status(p) {
   if (p.res) return `<span class="tag ${p.res}">${p.res === 'win' ? 'W' : p.res === 'loss' ? 'L' : 'P'}${p.profit != null ? ' ' + (p.profit > 0 ? '+' : '') + p.profit.toFixed(2) + 'u' : ''}</span>`;
@@ -155,14 +169,14 @@ function status(p) {
   return '';
 }
 function logos(p) {
-  const a = logo(p.sport, p.away), h = logo(p.sport, p.home);
+  const a = p.al || logo(p.sport, p.away), h = p.hl || logo(p.sport, p.home);
   const img = (u, ab) => u ? `<img src="${u}" alt="${esc(ab)}" onerror="this.style.visibility='hidden'">` : '';
   return `<div class="logos">${img(a, p.away)}<span>@</span>${img(h, p.home)}</div>`;
 }
 
 function today() {
   const td = etDay(new Date()), now = Date.now();
-  const list = P.filter(p => p.date === td || (p.known && !p.res && new Date(p.start).getTime() <= now && p.date < td && p.date >= etDay(now - 864e5)));   // today's games (+ late games still live past midnight)
+  const list = P.filter(p => (p.date === td && out(p)) || (p.known && !p.res && new Date(p.start).getTime() <= now && p.date < td && p.date >= etDay(now - 864e5)));   // today's games (+ late games still live past midnight)
   if (!list.length) return '<div class="ecenter"><div class="empty ebox">Plays post 9AM EST</div></div>';
   const g = {};
   list.forEach(p => (g[p.sport] = g[p.sport] || []).push(p));
@@ -171,13 +185,14 @@ function today() {
   return `<div class="sub"><span>${new Date().toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric'})}</span><span>${list.length} play${list.length > 1 ? 's' : ''}</span></div>` +
     boxes.map(([sp, ps]) => `<section class="box"><div class="bh"><span>${sp.toUpperCase()}</span><small>${ps.length} play${ps.length > 1 ? 's' : ''}</small></div>
       ${ps.map(p => `<div class="play"><div class="meta"><span class="t">${p.date !== td ? dayLbl(p.start) + ' · ' : ''}${tm(p.start)}</span><span class="r">${status(p)}${logos(p)}</span></div>
-        <p class="pl">${esc(p.play)}</p><p class="an">${esc(p.an)}</p></div>`).join('')}</section>`).join('');
+        <p class="pl">${esc(p.play)} <span class="un">${p.units}u</span></p><p class="an">${esc(p.an)}</p></div>`).join('')}</section>`).join('');
 }
 
 function rec(ps) {
   const w = ps.filter(p => p.res === 'win').length, l = ps.filter(p => p.res === 'loss').length, pu = ps.filter(p => p.res === 'push').length;
   const u = ps.reduce((s, p) => s + (p.profit || 0), 0);
-  return {w, l, pu, u, n: ps.length, txt: `${w}-${l}${pu ? '-' + pu : ''}`, roi: ps.length ? u / ps.length * 100 : 0};
+  const st = ps.reduce((s, p) => s + (p.res === 'win' || p.res === 'loss' ? p.units || 1 : 0), 0);      // ROI on units risked, as on +Both
+  return {w, l, pu, u, n: ps.length, txt: `${w}-${l}${pu ? '-' + pu : ''}`, roi: st ? u / st * 100 : 0};
 }
 const sgn = (x, d = 2) => (x > 0 ? '+' : '') + x.toFixed(d);
 const cls = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
@@ -249,7 +264,7 @@ function results() {
   const tdp = done.filter(p => p.date === td), tr = rec(tdp);
   const clvs = done.map(p => p.clv).filter(x => x != null), clv = clvs.length ? clvs.reduce((a, b) => a + b, 0) / clvs.length * 100 : null;
   const bySp = {};
-  done.forEach(p => (bySp[p.sport] = bySp[p.sport] || []).push(p));
+  done.forEach(p => { const k = `${p.sport} ${p.mkt === 'total' ? 'Totals' : 'Spreads'}`; (bySp[k] = bySp[k] || []).push(p); });
   const rr = rec(rg === 0 ? done : done.filter(p => new Date(p.start).getTime() >= from));   // headline follows the selected range
   return `<section class="cbox"><div class="big"><b>${sgn(rr.u)}u</b><span class="roi">ROI <em class="${cls(rr.roi)}">${sgn(rr.roi, 1)}%</em></span></div>
     <div class="chg"><span class="${cls(tr.u)}">${tr.u < 0 ? '▼' : '▲'} ${Math.abs(tr.u).toFixed(2)}u (${tr.txt})</span> Today</div>
@@ -258,6 +273,7 @@ function results() {
     <div class="duo">
       <section class="sbox" style="position:relative"><div class="lbl">All time</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
         <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>
+        ${clv == null ? '' : `<div class="kv">CLV <em class="${cls(clv)}">${sgn(clv, 1)}%</em></div>`}
         ${(() => { const dd = {}; done.forEach(p => dd[p.date] = (dd[p.date] || 0) + (p.profit || 0));
           const days = Object.keys(dd).sort().reverse().filter(d => Math.abs(dd[d]) > 0.0001);
           if (!days.length) return ''; const up = dd[days[0]] > 0; let n = 0;
@@ -266,14 +282,14 @@ function results() {
         ${pend ? `<div class="pd">${pend} pending</div>` : ''}</section>
       <section class="sbox"><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
         ${Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps]) => { const x = rec(ps);
-          return `<tr><td>${sp.toUpperCase()}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
-    </div>`;
+          return `<tr><td>${sp.replace(/^\w+/, s => s.toUpperCase())}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
+    </div>${note()}`;
 }
 
 function archives() {
   if (!P.length) return '<div class="empty">No write-ups yet.</div>';
   const byDay = {};
-  P.forEach(p => (byDay[p.date] = byDay[p.date] || []).push(p));
+  P.filter(out).forEach(p => (byDay[p.date] = byDay[p.date] || []).push(p));
   return '<div class="arc">' + Object.entries(byDay).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ps]) => {
     const g = ps.filter(p => p.res), x = rec(g), sp = {};
     ps.forEach(p => (sp[p.sport] = sp[p.sport] || []).push(p));
@@ -283,9 +299,9 @@ function archives() {
     return `<details class="day" data-d="${d}"${AOPEN.has(d) ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}<span class="dr">${right}</span></summary>
       ${sports.map(([s, l]) => `<div class="spt-h">${s.toUpperCase()}</div>${l.map(p => `<div class="aplay">
         <div class="meta"><span class="t">${tm(p.start)}</span><span class="r">${!p.res && new Date(p.start) <= new Date() ? status(p) : ''}${logos(p)}</span></div>
-        <div class="ptl"><p class="pl ${p.res || ''}">${esc(p.play)}</p>${p.res ? `<span class="pu ${cls(p.profit || 0)}">${sgn(p.profit || 0)}u</span>` : ''}</div>
+        <div class="ptl"><p class="pl ${p.res || ''}">${esc(p.play)}</p><span class="pu ${cls(p.profit || 0)}">${p.res ? sgn(p.profit || 0) : p.units}u</span></div>
         <p class="an">${esc(p.an)}</p></div>`).join('')}`).join('')}</details>`;
-  }).join('') + '</div>';
+  }).join('') + '</div>' + note();
 }
 
 function meta() {
