@@ -270,7 +270,7 @@ function results() {
     <div class="cwrap">${chartSVG(smoothPts(pts, rg !== 1), chg >= 0, rg === 0)}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
     <div class="duo">
-      <section class="sbox" style="position:relative"><div class="lbl">All time${done.some(p => p.replay) ? '<span class="bt" style="text-transform:none;letter-spacing:0"> · includes backtest</span>' : ''}</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
+      <section class="sbox" style="position:relative"><div class="lbl">All time</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
         <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>
         ${clv == null ? '' : `<div class="kv">CLV <em class="${cls(clv)}">${sgn(clv, 1)}%</em></div>`}
         ${(() => { const dd = {}; done.forEach(p => dd[p.date] = (dd[p.date] || 0) + (p.profit || 0));
@@ -278,7 +278,7 @@ function results() {
           if (!days.length) return ''; const up = dd[days[0]] > 0; let n = 0;
           for (const d of days) { if ((dd[d] > 0) === up) n++; else break; }
           return n >= 2 ? streakBadge(n, up) : ''; })()}
-        ${pend ? `<div class="pd">${pend} pending</div>` : ''}</section>
+        ${pend ? `<div class="pd">${pend} pending</div>` : ''}${done.some(p => p.date < '2026-12-29') ? '<p class="btn2">Backtest through Dec 28</p>' : ''}</section>
       <section class="sbox"><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
         ${Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps]) => { const x = rec(ps);
           return `<tr><td>${sp.replace(/^\w+/, s => s.toUpperCase())}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
