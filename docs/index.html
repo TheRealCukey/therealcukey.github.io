@@ -104,6 +104,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .un{color:#ffd60a;font-weight:700;font-size:.8em;white-space:nowrap}
 .bt{color:var(--muted);font-weight:600;font-size:12px;margin-left:2px}
 .an{white-space:pre-line}
+.btn2{color:var(--muted);font-size:12px;margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -294,11 +295,11 @@ function archives() {
     const sports = Object.entries(sp).map(([s, l]) => [s, l.sort((a, b) => a.start.localeCompare(b.start))])
       .sort((a, b) => a[1][0].start.localeCompare(b[1][0].start));
     const right = g.length ? `<span class="${cls(x.u)}">${x.txt}</span><span class="${cls(x.u)}">${sgn(x.u)}u</span>` : '<span style="color:var(--muted)">Pending</span>';
-    return `<details class="day" data-d="${d}"${AOPEN.has(d) ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}${d < '2026-12-29' ? '<span class="bt">backtest</span>' : ''}<span class="dr">${right}</span></summary>
+    return `<details class="day" data-d="${d}"${AOPEN.has(d) ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}<span class="dr">${right}</span></summary>
       ${sports.map(([s, l]) => `<div class="spt-h">${s.toUpperCase()}</div>${l.map(p => `<div class="aplay">
         <div class="meta"><span class="t">${tm(p.start)}</span><span class="r">${!p.res && new Date(p.start) <= new Date() ? status(p) : ''}${logos(p)}</span></div>
         <div class="ptl"><p class="pl ${p.res || ''}">${esc(p.play)}</p><span class="pu ${cls(p.profit || 0)}">${p.res ? sgn(p.profit || 0) : p.units}u</span></div>
-        <p class="an">${esc(p.an)}</p></div>`).join('')}`).join('')}</details>`;
+        <p class="an">${esc(p.an)}</p>${p.date < '2026-12-29' ? '<p class="btn2">Backtest</p>' : ''}</div>`).join('')}`).join('')}</details>`;
   }).join('') + '</div>';
 }
 
