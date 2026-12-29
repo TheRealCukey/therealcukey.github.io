@@ -102,7 +102,8 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .ecenter{min-height:calc(100vh - 210px);min-height:calc(100dvh - 210px);display:flex;align-items:center;justify-content:center}
 .ebox{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:0;padding:22px 16px;color:var(--text);font-weight:600}
 .un{color:#ffd60a;font-weight:700;font-size:.8em;white-space:nowrap}
-.rnote{color:var(--muted);font-size:12.5px;line-height:1.45;margin:12px 4px 0;background:rgba(0,0,0,.55);border-radius:10px;padding:8px 10px}
+.bt{color:var(--muted);font-weight:600;font-size:12px;margin-left:2px}
+.an{white-space:pre-line}
 </style>
 </head>
 <body>
@@ -111,15 +112,14 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
 <script>
-// Plays, results and archives are Bet Slip's +Both tab, bet for bet (early.json -> both); the analysis is SplashMikey's writeups.json.
+// Plays, results and archives are Bet Slip's +Both tab, bet for bet (early.json -> both), write-ups included (filled in from a template when a play locks).
 const BOTH = ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/', 'https://michaelmoshier1-rgb.github.io/bet-slip/'];
-const SRC = ['../splashmikey/', 'https://raw.githubusercontent.com/michaelmoshier1-rgb/splashmikey/main/docs/'];
 const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
 let TAB = 'today', P = [], UPD = null;
 const AOPEN = new Set();
 try { TAB = localStorage.getItem('ck_tab') || 'today'; } catch (e) {}
 
-async function getJSON(name, src = SRC) {
+async function getJSON(name, src) {
   for (const base of src) {
     try { const r = await fetch(base + name + '?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) return await r.json(); } catch (e) {}
   }
@@ -139,12 +139,11 @@ function parse(text) {                       // "NHL 🏒\n\nPlay line\n\nAnalys
 }
 
 async function load() {
-  const [wu, early] = await Promise.all([getJSON('writeups.json'), getJSON('early.json', BOTH)]);
+  const early = await getJSON('early.json', BOTH);
   const both = early && early.both; if (!both) return;            // keep what's on screen if the feed can't be reached
   UPD = both.updated;
-  const posts = (wu && wu.posts) || {};
-  P = both.bets.map(b => { const w = posts[b.key], p = w ? parse(w.text || '') : {};
-    return {key: b.key, sport: b.sport, mkt: b.mkt, start: b.start, play: playText(b), an: p.an || valueText(b), away: b.away, home: b.home, al: b.away_logo, hl: b.home_logo, units: b.units, posted: !!w,
+  P = both.bets.map(b => { const p = b.post ? parse(b.post) : {};
+    return {key: b.key, sport: b.sport, mkt: b.mkt, start: b.start, play: playText(b), an: p.an || valueText(b), away: b.away, home: b.home, al: b.away_logo, hl: b.home_logo, units: b.units,
             res: ['win', 'loss', 'push'].includes(b.result) ? b.result : null, profit: b.profit, clv: b.clv, known: true, replay: b.replay, date: etDay(b.start)}; });
   render();
 }
@@ -160,8 +159,7 @@ function valueText(b) {                    // plays with no write-up: our number
   if (b.close_final && b.close != null) t += ` The line closed at ${s(b.close)}.`;
   return t.trim();
 }
-const out = p => p.date < etDay(new Date()) || (p.date === etDay(new Date()) && (p.posted || new Date().toLocaleTimeString('en-GB', {timeZone: 'America/New_York'}) >= '09:20'));   // a day's plays go up with the 9 AM write-ups
-const note = () => { const n = P.filter(p => p.replay).length; return n ? `<p class="rnote">${n} of ${P.length} plays are a model replay: what both models would have locked, at the lines recorded at the time.</p>` : ''; };
+const out = p => p.date <= etDay(new Date());   // a play shows on its game day
 
 function status(p) {
   if (p.res) return `<span class="tag ${p.res}">${p.res === 'win' ? 'W' : p.res === 'loss' ? 'L' : 'P'}${p.profit != null ? ' ' + (p.profit > 0 ? '+' : '') + p.profit.toFixed(2) + 'u' : ''}</span>`;
@@ -177,7 +175,7 @@ function logos(p) {
 function today() {
   const td = etDay(new Date()), now = Date.now();
   const list = P.filter(p => (p.date === td && out(p)) || (p.known && !p.res && new Date(p.start).getTime() <= now && p.date < td && p.date >= etDay(now - 864e5)));   // today's games (+ late games still live past midnight)
-  if (!list.length) return '<div class="ecenter"><div class="empty ebox">Plays post 9AM EST</div></div>';
+  if (!list.length) return '<div class="ecenter"><div class="empty ebox">No plays yet today</div></div>';
   const g = {};
   list.forEach(p => (g[p.sport] = g[p.sport] || []).push(p));
   const boxes = Object.entries(g).map(([sp, ps]) => [sp, ps.sort((a, b) => a.start.localeCompare(b.start))])
@@ -271,7 +269,7 @@ function results() {
     <div class="cwrap">${chartSVG(smoothPts(pts, rg !== 1), chg >= 0, rg === 0)}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
     <div class="duo">
-      <section class="sbox" style="position:relative"><div class="lbl">All time</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
+      <section class="sbox" style="position:relative"><div class="lbl">All time${done.some(p => p.replay) ? '<span class="bt" style="text-transform:none;letter-spacing:0"> · includes backtest</span>' : ''}</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
         <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>
         ${clv == null ? '' : `<div class="kv">CLV <em class="${cls(clv)}">${sgn(clv, 1)}%</em></div>`}
         ${(() => { const dd = {}; done.forEach(p => dd[p.date] = (dd[p.date] || 0) + (p.profit || 0));
@@ -283,7 +281,7 @@ function results() {
       <section class="sbox"><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
         ${Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps]) => { const x = rec(ps);
           return `<tr><td>${sp.replace(/^\w+/, s => s.toUpperCase())}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
-    </div>${note()}`;
+    </div>`;
 }
 
 function archives() {
@@ -296,12 +294,12 @@ function archives() {
     const sports = Object.entries(sp).map(([s, l]) => [s, l.sort((a, b) => a.start.localeCompare(b.start))])
       .sort((a, b) => a[1][0].start.localeCompare(b[1][0].start));
     const right = g.length ? `<span class="${cls(x.u)}">${x.txt}</span><span class="${cls(x.u)}">${sgn(x.u)}u</span>` : '<span style="color:var(--muted)">Pending</span>';
-    return `<details class="day" data-d="${d}"${AOPEN.has(d) ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}<span class="dr">${right}</span></summary>
+    return `<details class="day" data-d="${d}"${AOPEN.has(d) ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}${d < '2026-12-29' ? '<span class="bt">backtest</span>' : ''}<span class="dr">${right}</span></summary>
       ${sports.map(([s, l]) => `<div class="spt-h">${s.toUpperCase()}</div>${l.map(p => `<div class="aplay">
         <div class="meta"><span class="t">${tm(p.start)}</span><span class="r">${!p.res && new Date(p.start) <= new Date() ? status(p) : ''}${logos(p)}</span></div>
         <div class="ptl"><p class="pl ${p.res || ''}">${esc(p.play)}</p><span class="pu ${cls(p.profit || 0)}">${p.res ? sgn(p.profit || 0) : p.units}u</span></div>
         <p class="an">${esc(p.an)}</p></div>`).join('')}`).join('')}</details>`;
-  }).join('') + '</div>' + note();
+  }).join('') + '</div>';
 }
 
 function meta() {
