@@ -115,7 +115,9 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
 <script>
-// Plays, results and archives are Bet Slip's +Both tab, bet for bet (early.json -> both), write-ups included (filled in from a template when a play locks).
+// Plays, results and archives are Bet Slip's +Early tab, bet for bet (early.json -> bets, 3u and up), write-ups included (filled in from a template when a play locks).
+// Plays that tipped before the switch (Dec 29, 5 PM) were never up here beforehand, so they carry the Backtest label.
+const LIVE = '2026-12-29T17:00', test = p => p.start < LIVE;
 const BOTH = ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/', 'https://michaelmoshier1-rgb.github.io/bet-slip/'];
 const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
 let TAB = 'today', P = [], UPD = null;
@@ -143,9 +145,9 @@ function parse(text) {                       // "NHL 🏒\n\nPlay line\n\nAnalys
 
 async function load() {
   const early = await getJSON('early.json', BOTH);
-  const both = early && early.both; if (!both) return;            // keep what's on screen if the feed can't be reached
-  UPD = both.updated;
-  P = both.bets.map(b => { const p = b.post ? parse(b.post) : {};
+  if (!early || !early.bets) return;            // keep what's on screen if the feed can't be reached
+  UPD = early.updated;
+  P = early.bets.filter(b => b.result !== 'void').map(b => { const p = b.post ? parse(b.post) : {};
     return {key: b.key, sport: b.sport, mkt: b.mkt, start: b.start, play: playText(b), an: p.an || valueText(b), away: b.away, home: b.home, al: b.away_logo, hl: b.home_logo, units: b.units,
             res: ['win', 'loss', 'push'].includes(b.result) ? b.result : null, profit: b.profit, clv: b.clv, known: true, replay: b.replay, date: etDay(b.start)}; });
   render();
@@ -186,13 +188,13 @@ function today() {
   return `<div class="sub"><span>${new Date().toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric'})}</span><span>${list.length} play${list.length > 1 ? 's' : ''}</span></div>` +
     boxes.map(([sp, ps]) => `<section class="box"><div class="bh"><span>${sp.toUpperCase()}</span><small>${ps.length} play${ps.length > 1 ? 's' : ''}</small></div>
       ${ps.map(p => `<div class="play"><div class="meta"><span class="t">${p.date !== td ? dayLbl(p.start) + ' · ' : ''}${tm(p.start)}</span><span class="r">${status(p)}${logos(p)}</span></div>
-        <p class="pl fit"><span>${esc(p.play)}</span><span class="un">${p.units}u</span></p><p class="an">${esc(p.an)}</p></div>`).join('')}</section>`).join('');
+        <p class="pl fit"><span>${esc(p.play)}</span><span class="un">${p.units}u</span></p><p class="an">${esc(p.an)}</p>${test(p) ? '<p class="btn2">Backtest</p>' : ''}</div>`).join('')}</section>`).join('');
 }
 
 function rec(ps) {
   const w = ps.filter(p => p.res === 'win').length, l = ps.filter(p => p.res === 'loss').length, pu = ps.filter(p => p.res === 'push').length;
   const u = ps.reduce((s, p) => s + (p.profit || 0), 0);
-  const st = ps.reduce((s, p) => s + (p.res === 'win' || p.res === 'loss' ? p.units || 1 : 0), 0);      // ROI on units risked, as on +Both
+  const st = ps.reduce((s, p) => s + (p.res === 'win' || p.res === 'loss' ? p.units || 1 : 0), 0);      // ROI on units risked, as on +Early
   return {w, l, pu, u, n: ps.length, txt: `${w}-${l}${pu ? '-' + pu : ''}`, roi: st ? u / st * 100 : 0};
 }
 const sgn = (x, d = 2) => (x > 0 ? '+' : '') + x.toFixed(d);
@@ -280,7 +282,7 @@ function results() {
           if (!days.length) return ''; const up = dd[days[0]] > 0; let n = 0;
           for (const d of days) { if ((dd[d] > 0) === up) n++; else break; }
           return n >= 2 ? streakBadge(n, up) : ''; })()}
-        ${pend ? `<div class="pd">${pend} pending</div>` : ''}${done.some(p => p.date < '2026-12-29') ? '<p class="btn2">Backtest through Dec 28</p>' : ''}</section>
+        ${pend ? `<div class="pd">${pend} pending</div>` : ''}${done.some(test) ? '<p class="btn2">Backtest before 5 PM Dec 29</p>' : ''}</section>
       <section class="sbox"><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
         ${Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps]) => { const x = rec(ps);
           return `<tr><td>${sp.replace(/^\w+/, s => s.toUpperCase())}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
@@ -301,7 +303,7 @@ function archives() {
       ${sports.map(([s, l]) => `<div class="spt-h">${s.toUpperCase()}</div>${l.map(p => `<div class="aplay">
         <div class="meta"><span class="t">${tm(p.start)}</span><span class="r">${!p.res && new Date(p.start) <= new Date() ? status(p) : ''}${logos(p)}</span></div>
         <div class="ptl fit"><p class="pl ${p.res || ''}">${esc(p.play)}</p>${p.res ? `<span class="pu ${cls(p.profit || 0)}">${sgn(p.profit || 0)}u</span>` : `<span class="un">${p.units}u</span>`}</div>
-        <p class="an">${esc(p.an)}</p>${p.date < '2026-12-29' ? '<p class="btn2">Backtest</p>' : ''}</div>`).join('')}`).join('')}</details>`;
+        <p class="an">${esc(p.an)}</p>${test(p) ? '<p class="btn2">Backtest</p>' : ''}</div>`).join('')}`).join('')}</details>`;
   }).join('') + '</div>';
 }
 
