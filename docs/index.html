@@ -99,6 +99,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .sbox .pd{color:var(--muted);font-size:13px;margin-top:8px}
 .sbox .lbl .gold,.sbox .spt .gold{color:#ffd60a}
 .part{position:relative}.part+.part{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.part .stk{top:-1px;right:0}.part .v{font-size:19px}.part .rc{font-size:15px;margin:1px 0 4px}.part .lbl{font-size:11px}.part .lbl small{font-size:10.5px}.part .kv{font-size:11.5px;margin-top:2px}.part .kv em{font-size:12.5px}.part .stk{font-size:14px}.two .sbox .part .v{font-size:19px}.two .sbox .pd,.two .sbox .btn2{font-size:11.5px;margin:6px 0 0}.part+.part .stk{top:11px}.sbox .lbl .wh{color:#fff}.sttl{margin-bottom:10px!important}.sttl small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.3px;margin-top:1px}.part .lbl small{display:block;font-weight:600;letter-spacing:.3px;margin-top:1px}.ssn{position:relative}.ssn .lbl{color:#fff;margin-bottom:0}.ssn .lbl small{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.3px;margin-left:8px}.ssn .btn2{margin:6px 0 0}.ssn .btn2:empty{display:none}
+.btnote{color:var(--muted);font-size:13px;text-align:center;margin:16px 0 4px}
 .leg{display:flex;align-items:center;gap:14px;font-size:12px;font-weight:600;color:var(--muted);padding:2px 2px 4px}.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}.leg .bn{margin-left:auto;font-weight:500}.leg span{white-space:nowrap}.sbox .spt td{white-space:nowrap}
 .old>summary small{color:var(--muted);font-size:12px;font-weight:600;margin-left:-2px}.old>.arc{padding:0 10px 12px;border-top:1px solid var(--line)}.old .day{background:#131316}
 .sbox .spt td,.sbox .spt th{padding:9px 0 9px 6px;font-size:14px}.sbox .spt td:first-child{font-weight:700;padding-left:0}
@@ -162,8 +163,9 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 // Season PnL, All Time, the chart and the archives are +Cukey's plays, VIP ones included, all at +Cukey's size. The VIP line, box and tab use
 // +CLV's own size. A VIP play that +Cukey had under 3u shows in the archives but isn't in the totals (p.only). Write-ups are filled in from a template when a play locks.
 // A VIP play stays off the public pages until it's graded; before that it's only on the VIP tab, behind the sign-in.
-// Plays that tipped before the switch (Dec 29, 5 PM) were never up here beforehand, so they carry the Backtest label.
+// Plays that tipped before the switch (Dec 29, 5 PM) were never up here beforehand: they are the backtest BTNOTE tells about.
 const LIVE = '2026-12-29T17:00', test = p => p.start < LIVE;
+const BTNOTE = '<p class="btnote">Backtest is included. Last season is all backtest.</p>';      // the one disclaimer on Results (bottom) and Archives (top), in place of a label on every box and play
 const BOTH = ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/', 'https://michaelmoshier1-rgb.github.io/bet-slip/'];
 const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
 // VIP: the plays both models lock (Bet Slip's +CLV). They're never loaded here. The tab opens VIP_URL, where Cloudflare asks for an
@@ -171,7 +173,7 @@ const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', nca
 const VIP_URL = 'https://vip.cukey.workers.dev/', isVip = !!window.VIP;
 let TAB = 'today', P = [], UPD = null, V = null, VL = [];
 // The backtest behind Results and Archives: plays today's rules would have taken before the tracked record starts on Dec 8, last season's included.
-// Every one is labelled Backtest. The header and the plays tabs never read it. H = the plays, HV = the VIP ones at VIP size, null until loaded
+// BTNOTE says so on both pages. The header and the plays tabs never read it. H = the plays, HV = the VIP ones at VIP size, null until loaded
 let H = null, HV = null, HWAIT = false;
 async function history_() {
   if (HWAIT) return; HWAIT = true;
@@ -365,19 +367,17 @@ function seasonBox(lbl, sub, all, vip, pend, badge) {   // one box: every play (
   if (!all.length) return '';
   const row = (t, ps, g) => { if (!ps.length) return ''; const r = rec(ps), c = avgClv(ps);
     return `<tr><td${g ? ' class="gold"' : ''}>${t}</td><td>${r.txt}</td><td class="${cls(r.u)}">${sgn(r.u, 1)}u</td><td class="${cls(r.roi)}">${sgn(r.roi, 1)}%</td><td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c, 1) + '%'}</td></tr>`; };
-  const bt = all.filter(test).length;
   return `<section class="sbox ssn"><div class="lbl">${lbl}${sub ? `<small>${sub}</small>` : ''}</div>${badge || ''}
     <table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th><th>CLV</th></tr>${[['All plays', [...all, ...vip]], ['Free plays', all], ['VIP', vip, 1]].sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(x => row(...x)).join('')}</table>
-    <p class="btn2">${bt === all.length ? 'Backtest' : bt ? 'Backtest included' : ''}${pend ? `${bt ? ' · ' : ''}${pend} pending` : ''}</p></section>`;
+    <p class="btn2">${pend ? `${pend} pending` : ''}</p></section>`;
 }
 function statBox(lbl, sub, all, vip, pend, live) {      // a season: units, record, ROI, CLV and the day streak, then the same for VIP at VIP size
   if (!all.length) return '';
   const part = (ps, head) => { const r = rec(ps), c = avgClv(ps);
     return `<div class="part">${head}<div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}</div>
     <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>${c == null ? '' : `<div class="kv">CLV <em class="${cls(c)}">${sgn(c, 1)}%</em></div>`}${live ? streak(ps) : ''}</div>`; };
-  const bt = all.filter(test).length;
   return `<section class="sbox"><div class="lbl sttl">${lbl}<small>${sub}</small></div>${part(all, '<div class="lbl"><span class="wh">Free plays</span></div>')}${vip.length ? part(vip, '<div class="lbl"><span class="gold">VIP</span></div>') : ''}
-    ${pend ? `<div class="pd">${pend} pending</div>` : ''}${bt ? `<p class="btn2">${bt === all.length ? 'Backtest' : 'Backtest included'}</p>` : ''}</section>`;
+    ${pend ? `<div class="pd">${pend} pending</div>` : ''}</section>`;
 }
 const ssnOf = d => +d.slice(0, 4) - (+d.slice(5, 7) < 8 ? 1 : 0), ssnLbl = y => `${y}-${String(y + 1).slice(2)}`;   // season runs Aug 1 -> Jul 31
 function results() {
@@ -399,15 +399,15 @@ function results() {
   return `<section class="cbox"><div class="big"><b>${sgn(rr.u)}u</b><span class="roi">ROI <em class="${cls(rr.roi)}">${sgn(rr.roi, 1)}%</em></span></div>
     <div class="chg"><span class="${cls(tr.u)}">${tr.u < 0 ? '▼' : '▲'} ${Math.abs(tr.u).toFixed(2)}u (${tr.txt})</span> Today</div>
     <div class="cwrap">${chartSVG(aL, rr.u >= 0, vR.length ? vL : [])}</div>
-    <div class="leg"><span><i style="background:${rr.u >= 0 ? '#5fd03c' : '#ff453a'}"></i>Free plays</span>${vR.length ? `<span><i style="background:#ffd60a"></i>VIP</span>` : ''}${[...dR, ...vR].some(test) ? '<span class="bn">Backtest included</span>' : ''}</div>
+    <div class="leg"><span><i style="background:${rr.u >= 0 ? '#5fd03c' : '#ff453a'}"></i>Free plays</span>${vR.length ? `<span><i style="background:#ffd60a"></i>VIP</span>` : ''}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
     <div class="two">${statBox('This season', ssnLbl(cur), now_(done), now_(vd), pend, 1)}${statBox('Last season', ssnLbl(cur - 1), old(done), old(vd), 0)}</div>
     <div class="duo">
       ${seasonBox('All time', '', done, vd, 0)}
       <section class="sbox ssn"><div class="lbl">By bet type<small>All time</small></div><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
         ${[...Object.entries(bySp), ...vipSp].sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps, v]) => { const x = rec(ps);
-          return `<tr><td${v ? ' class="gold"' : ''}>${sp.replace(/^\w+/, s => s.toUpperCase())}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u, 1)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table>${done.some(test) ? '<p class="btn2">Backtest included</p>' : ''}</section>
-    </div>`;
+          return `<tr><td${v ? ' class="gold"' : ''}>${sp.replace(/^\w+/, s => s.toUpperCase())}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u, 1)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
+    </div>${[...done, ...vd].some(test) ? BTNOTE : ''}`;
 }
 
 let SOPEN = false, BYDAY = {};            // last season's days sit in one closed box; a day's plays are only drawn once it's opened
@@ -417,7 +417,7 @@ function dayBody(ps) {
     .map(([s, l]) => `<div class="spt-h">${s.toUpperCase()}</div>${l.map(p => `<div class="aplay">
         <div class="meta"><span class="t">${tm(p.start)}</span>${p.vip ? '<span class="vt">VIP</span>' : ''}${p.res && p.clv != null ? `<span class="cv">CLV <b class="${cls(p.clv)}">${sgn(p.clv * 100, 1)}%</b></span>` : ''}<span class="r">${!p.res && new Date(p.start) <= new Date() ? status(p) : ''}${logos(p)}</span></div>
         <div class="ptl fit"><p class="pl ${p.res || ''}">${esc(p.play)}</p>${p.res ? `<span class="pu ${cls(p.profit || 0)}">${sgn(p.profit || 0)}u</span>` : `<span class="un">${p.units}u</span>`}</div>
-        <p class="an">${esc(p.an)}</p>${test(p) ? '<p class="btn2">Backtest</p>' : ''}</div>`).join('')}`).join('');
+        <p class="an">${esc(p.an)}</p></div>`).join('')}`).join('');
 }
 function archives() {
   if (H === null) { history_(); return '<div class="empty">Loading…</div>'; }
@@ -428,7 +428,7 @@ function archives() {
   const day = d => { const ps = BYDAY[d], g0 = ps.filter(p => p.res), g1 = g0.filter(p => !p.only), on = AOPEN.has(d);      // a day with only VIP-only plays shows their record
     return `<details class="day" data-d="${d}"${on ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}<span class="dr">${right(g1.length ? g1 : g0)}</span></summary><div class="db">${on ? dayBody(ps) : ''}</div></details>`; };
   const days = Object.keys(BYDAY).sort().reverse(), cur = ssnOf(etDay(new Date())), now_ = days.filter(d => ssnOf(d) === cur), old = days.filter(d => ssnOf(d) < cur);
-  return `<div class="arc">${now_.map(day).join('')}</div>${old.length ? `<details class="day old"${SOPEN ? ' open' : ''}><summary><span class="chev">▶</span>Last season<small>${ssnLbl(cur - 1)}</small><span class="dr">${right(old.flatMap(d => BYDAY[d]).filter(p => p.res))}</span></summary><div class="arc">${old.map(day).join('')}</div></details>` : ''}`;
+  return `${A.some(test) ? BTNOTE : ''}<div class="arc">${now_.map(day).join('')}</div>${old.length ? `<details class="day old"${SOPEN ? ' open' : ''}><summary><span class="chev">▶</span>Last season<small>${ssnLbl(cur - 1)}</small><span class="dr">${right(old.flatMap(d => BYDAY[d]).filter(p => p.res))}</span></summary><div class="arc">${old.map(day).join('')}</div></details>` : ''}`;
 }
 
 function vipStats() {                      // the all-time VIP numbers in the Purchase VIP pop-up: last season, this season and every result since, the same as the All time VIP row on Results
