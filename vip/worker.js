@@ -3,7 +3,7 @@
 const TEAM = 'https://cukey.cloudflareaccess.com';
 const PAGE = 'https://raw.githubusercontent.com/TheRealCukey/therealcukey.github.io/main/docs/index.html';
 const FEED = 'https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/early.json';
-const KEEP = ['key', 'sport', 'mkt', 'start', 'side', 'line', 'price', 'units', 'result', 'profit', 'clv', 'close', 'close_final', 'our_line', 'post',
+const KEEP = ['key', 'sport', 'mkt', 'start', 'side', 'line', 'price', 'units', 'result', 'profit', 'clv', 'live_clv', 'prev_clv', 'close', 'close_final', 'our_line', 'post',
   'away', 'home', 'away_name', 'home_name', 'away_logo', 'home_logo', 'replay'];
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 

@@ -130,8 +130,8 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .pr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pr div,.pr a{display:block;color:inherit;text-decoration:none;background:rgba(142,224,58,.08);border:1px solid #2c5e22;border-radius:14px;padding:14px 8px;text-align:center}
 .pr a:hover,.pr a:active{background:rgba(142,224,58,.18);border-color:#8ee03a}
 .pr span{display:block;font-size:13px;font-weight:700;color:#d4d4d8}.pr b{display:block;font-size:24px;font-weight:800;margin:4px 0 1px}.pr small{color:var(--muted);font-size:12px}
-.cv{white-space:nowrap;font-weight:600}.cv b{font-weight:700}
-@media(max-width:359px){.duo .sbox{padding-left:11px;padding-right:11px}.sbox .spt td,.sbox .spt th{font-size:12.5px;padding-left:4px}.sbox .spt td:first-child{white-space:nowrap}.aplay .meta{gap:6px;font-size:11px}.aplay .logos img{width:20px;height:20px}.vt{padding:1px 7px}}
+.cv{white-space:nowrap;font-weight:600}.cv b{font-weight:700}.cv i{font-style:normal;font-size:.68em;margin-left:3px;vertical-align:.12em}
+@media(max-width:359px){.duo .sbox{padding-left:11px;padding-right:11px}.sbox .spt td,.sbox .spt th{font-size:12.5px;padding-left:4px}.sbox .spt td:first-child{white-space:nowrap}.aplay .meta,.play .meta{gap:6px;font-size:11px}.aplay .logos img{width:20px;height:20px}.vt{padding:1px 7px}}
 @media(max-width:359px){.vs{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
@@ -203,7 +203,7 @@ async function load() {
 function mapPlays(bets, vip = false) {
   return bets.filter(b => b.result !== 'void').map(b => { const p = b.post ? parse(b.post) : {};
     return {key: b.key, sport: b.sport, mkt: b.mkt, start: b.start, play: playText(b), an: p.an || valueText(b), away: b.away, home: b.home, al: b.away_logo, hl: b.home_logo, units: b.units,
-            res: ['win', 'loss', 'push'].includes(b.result) ? b.result : null, profit: b.profit, clv: b.clv, known: true, vip, replay: b.replay, date: etDay(b.start)}; });
+            res: ['win', 'loss', 'push'].includes(b.result) ? b.result : null, profit: b.profit, clv: b.clv, live: b.clv != null ? b.clv : b.live_clv, prev: b.close_final ? null : b.prev_clv, known: true, vip, replay: b.replay, date: etDay(b.start)}; });
 }
 const am = x => (x > 0 ? '+' : '') + Math.round(x), num = x => x === 0 ? 'PK' : (x > 0 ? '+' : '') + x;
 function playText(b) {
@@ -224,6 +224,11 @@ function status(p) {
   if (new Date(p.start) <= new Date()) return '<span class="tag live">Live</span>';
   return '';
 }
+function liveClv(p) {                      // CLV as of the last 15-minute run, the closing CLV once it tips; the arrow is which way it moved since the run before (same as Bet Slip)
+  if (p.live == null) return '';
+  const d = p.prev == null ? 0 : Math.round(p.live * 1e4) - Math.round(p.prev * 1e4);
+  return `<span class="cv">CLV <b class="${cls(p.live)}">${Math.abs(p.live * 100).toFixed(1)}%</b>${d ? `<i class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'}</i>` : ''}</span>`;
+}
 function logos(p) {
   const a = p.al || logo(p.sport, p.away), h = p.hl || logo(p.sport, p.home);
   const img = (u, ab) => u ? `<img src="${u}" alt="${esc(ab)}" onerror="this.style.visibility='hidden'">` : '';
@@ -240,7 +245,7 @@ function today(P0 = P, vip = false) {
     .sort((a, b) => a[1][0].start.localeCompare(b[1][0].start));
   return `<div class="sub"><span>${new Date().toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric'})}</span><span>${list.length} play${list.length > 1 ? 's' : ''}</span></div>` +
     boxes.map(([sp, ps]) => `<section class="box"><div class="bh"><span>${sp.toUpperCase()}</span><small>${ps.length} play${ps.length > 1 ? 's' : ''}</small></div>
-      ${ps.map(p => `<div class="play"><div class="meta"><span class="t">${p.date !== td ? dayLbl(p.start) + ' · ' : ''}${tm(p.start)}</span><span class="r">${status(p)}${logos(p)}</span></div>
+      ${ps.map(p => `<div class="play"><div class="meta"><span class="t">${p.date !== td ? dayLbl(p.start) + ' · ' : ''}${tm(p.start)}</span>${liveClv(p)}<span class="r">${status(p)}${logos(p)}</span></div>
         <p class="pl fit"><span>${esc(p.play)}</span><span class="un">${p.units}u</span></p><p class="an">${esc(p.an)}</p>${test(p) ? '<p class="btn2">Backtest</p>' : ''}</div>`).join('')}</section>`).join('');
 }
 
