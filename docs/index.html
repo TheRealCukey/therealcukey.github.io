@@ -169,7 +169,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 // A VIP play stays off the public pages until it's graded; before that it's only on the VIP tab, behind the sign-in.
 // Plays that tipped before the switch (Dec 29, 5 PM) were never up here beforehand: they are the backtest BTNOTE tells about.
 const LIVE = '2026-12-29T17:00', test = p => p.start < LIVE;
-const BTNOTE = '<p class="btnote">Backtest is included</p>';      // the one disclaimer at the bottom of Results, Archives and VIP, in place of a label on every box and play
+const BTNOTE = '<p class="btnote">Backtest is included</p>';      // the one disclaimer at the bottom of Results and Archives, in place of a label on every box and play
 const BOTH = ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/', 'https://michaelmoshier1-rgb.github.io/bet-slip/'];
 const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
 // VIP: the plays both models lock (Bet Slip's +CLV). They're never loaded here. The tab opens VIP_URL, where Cloudflare asks for an
@@ -462,7 +462,7 @@ function render() {
   meta(); vipStats();
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   const m = document.getElementById('main');
-  m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : TAB === 'vip' ? vip() + BTNOTE : today();
+  m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : TAB === 'vip' ? vip() : today();
   m.querySelectorAll('.rng button').forEach(bt => bt.onclick = () => { RANGE = bt.dataset.r; render(); });
   m.querySelectorAll('details.day').forEach(el => el.ontoggle = () => { const d = el.dataset.d;
     if (!d) SOPEN = el.open; else if (el.open) { AOPEN.add(d); const b = el.querySelector('.db'); if (!b.innerHTML) b.innerHTML = dayBody(BYDAY[d]); } else AOPEN.delete(d);
