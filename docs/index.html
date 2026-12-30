@@ -126,6 +126,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 #vipbox p.em:last-child{margin:14px 0 0;font-size:13px;color:var(--muted);text-align:center}
 .pr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pr div,.pr a{display:block;color:inherit;text-decoration:none;background:rgba(142,224,58,.08);border:1px solid #2c5e22;border-radius:14px;padding:14px 8px;text-align:center}
 .pr{margin-top:18px}.pr a{position:relative;padding-top:18px}.pr i{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#8ee03a;color:#0b1a06;font-size:11px;font-weight:800;font-style:normal;line-height:20px;padding:0 9px;border-radius:99px}
+.pr .till{display:block;margin-top:4px;color:#8ee03a;font-weight:700}
 .pr s{font-size:12px;font-weight:600;color:var(--muted);vertical-align:3px}
 @media(max-width:350px){.pr a{padding-left:3px;padding-right:3px}.pr b{font-size:21px}.pr s{font-size:11px}}
 .pr a:hover,.pr a:active{background:rgba(142,224,58,.18);border-color:#8ee03a}
@@ -151,7 +152,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 <p>There's no guarantee on how many VIP plays you'll get in that time, but we average about 25-30 per month.</p>
 <p>Any time a VIP play is posted, we tweet that there's a new one in the VIP tab. Turn on our Twitter notifications so you don't miss it.</p>
 <h3 class="gap">Purchase</h3>
-<div class="pr"><a href="https://whop.com/cukeyvip/cukeyvip-90/" target="_blank" rel="noopener"><i>Save 17%</i><span>Monthly</span><b><s>$599.98</s> $499</b><small>per month</small></a><a href="https://whop.com/cukeyvip/cukeyvip-copy/" target="_blank" rel="noopener"><span>Season Pass</span><b>$1,999</b><small>rest of NCAAB season</small></a></div>
+<div class="pr"><a href="https://whop.com/cukeyvip/cukeyvip-90/" target="_blank" rel="noopener"><i>Save 17%</i><span>Monthly</span><b><s>$599.98</s> $499</b><small>per month</small><small class="till">Price through Jan 31</small></a><a href="https://whop.com/cukeyvip/cukeyvip-copy/" target="_blank" rel="noopener"><span>Season Pass</span><b>$1,999</b><small>rest of NCAAB season</small></a></div>
 <p class="em">The email you use to purchase will be your login email for the VIP tab.</p></dialog>
 <script>
 // Regular plays = Bet Slip's +Cukey plays (early.json -> bets, 3u and up) that aren't also +CLV. VIP plays = +CLV (early.json -> both).
@@ -406,6 +407,9 @@ document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
 render(); load();
 setInterval(load, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+if (Date.now() >= Date.parse('2027-02-01T00:00:00-05:00')) {  // sale over: back to the regular price
+  const a = document.querySelector('.pr a'); a.querySelector('i').remove(); a.querySelector('.till').remove(); a.querySelector('b').textContent = '$599.98';
+}
 </script>
 </body>
 </html>

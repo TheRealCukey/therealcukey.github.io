@@ -19,29 +19,43 @@ async function signed(req, body, secret) {
 }
 const clean = x => typeof x === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim()) ? x.trim().toLowerCase() : null;
 const allowed = async env => [...new Set((await env.DB.prepare("SELECT email FROM manual UNION SELECT email FROM members WHERE ok = 1 AND email IS NOT NULL").all()).results.map(r => r.email))].sort();
-async function sync(env) {  // true once the Access policy matches the tables
+async function sync(env) {  // true once the Access policy matches the tables; the last outcome is kept in "log"
+  let why = 'error';
+  try { why = await update(env); } catch (e) { why = 'error ' + e.message; }
+  await env.DB.prepare("INSERT OR REPLACE INTO log (k, v, at) VALUES ('sync', ?, ?)").bind(why, Date.now()).run();
+  return why === 'ok';
+}
+async function update(env) {
   const token = (env.CF_TOKEN || '').trim();
-  if (!token) return false;
+  if (!token) return 'no CF_TOKEN';
   const head = {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'};
   for (let i = 0; i < 3; i++) {
     const want = await allowed(env);
-    if (!want.length) return false;
+    if (!want.length) return 'empty list';
     const r = await fetch(POLICY, {headers: head});
-    if (!r.ok) return false;
+    if (!r.ok) return 'read ' + r.status;
     const p = (await r.json()).result, has = (p.include || []).map(x => x.email && x.email.email).filter(Boolean).sort();
-    if (has.length === (p.include || []).length && has.join() === want.join()) return true;
+    if (has.length === (p.include || []).length && has.join() === want.join()) return 'ok';
     const u = await fetch(POLICY, {method: 'PUT', headers: head, body: JSON.stringify({name: p.name, decision: p.decision, exclude: p.exclude || [], require: p.require || [],
       session_duration: p.session_duration, include: want.map(email => ({email: {email}}))})});
-    if (!u.ok) return false;  // else go round again: someone else may have joined or left meanwhile
+    if (!u.ok) return 'write ' + u.status;  // else go round again: someone else may have joined or left meanwhile
   }
-  return false;
+  return 'kept changing';
 }
 async function member(env, e, sent) {  // record one Whop event; returns the buyer's email if we have it
   const d = e.data || {}, pay = e.type.startsWith('payment.'), m = pay ? (d.membership || {}) : d, u = d.user || {}, mb = d.member || {};
   const id = String((typeof m === 'string' ? m : m.id) || d.membership_id || ''), user = String(u.id || d.user_id || mb.id || '');
-  if (!id || /x{6}/.test(id)) return null;  // Whop's test events use mem_xxxxxxxx: never let those in
-  let email = clean(u.email) || clean(mb.email) || clean(d.email) || clean(d.user_email);
+  if (/x{6}/.test(id + user + d.id)) return null;  // Whop's test events use mem_xxxxxxxx: never let those in
+  let email = clean(d.customer_email) || clean(u.email) || clean(mb.email) || clean(d.email) || clean(d.user_email);
   const at = Date.parse(d.updated_at || e.timestamp || '') || sent, old = await env.DB.prepare('SELECT * FROM members WHERE id = ?').bind(id).first();
+  // Whop puts the email only on payments, and a one-time purchase (season pass) may come with no membership id: tie them together by user
+  if (email && user) await env.DB.prepare('UPDATE members SET email = ? WHERE user = ? AND email IS NULL').bind(email, user).run();
+  if (!id) {
+    if (!pay || !email) return email;
+    const has = user && await env.DB.prepare("SELECT 1 y FROM members WHERE user = ? AND ok = 1 AND id NOT LIKE 'paid:%' AND ABS(at - ?) < 36e5").bind(user, at).first();
+    if (!has) await env.DB.prepare("INSERT OR IGNORE INTO members (id, user, email, status, ok, at) VALUES (?, ?, ?, 'completed', 1, ?)").bind('paid:' + d.id, user, email, at).run();
+    return email;
+  }
   if (!email && old) email = old.email;
   if (!email && user) email = ((await env.DB.prepare('SELECT email FROM members WHERE user = ? AND email IS NOT NULL ORDER BY at DESC LIMIT 1').bind(user).first()) || {}).email || null;
   let status = pay ? (GOOD.includes(m.status) ? m.status : old ? old.status : 'active') : (m.status || (e.type === 'membership.deactivated' ? 'expired' : e.type === 'membership.activated' ? 'active' : old ? old.status : ''));
@@ -49,6 +63,8 @@ async function member(env, e, sent) {  // record one Whop event; returns the buy
   if (old && at < old.at) status = old.status;  // events can arrive out of order: an older one only fills in the email
   await env.DB.prepare('INSERT INTO members (id, user, email, status, ok, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET user = excluded.user, email = excluded.email, status = excluded.status, ok = excluded.ok, at = excluded.at')
     .bind(id, user || (old ? old.user : ''), email, status, GOOD.includes(status) ? 1 : 0, Math.max(at, old ? old.at : 0)).run();
+  // the membership has shown up: from here on it decides, not the payment's stand-in row
+  if (!pay && user && email) await env.DB.prepare("DELETE FROM members WHERE user = ? AND id LIKE 'paid:%' AND ABS(at - ?) < 36e5").bind(user, at).run();
   return email;
 }
 const shape = (x, k = '') => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).flatMap(n => shape(x[n], k ? k + '.' + n : n)) : [k + ':' + (x === null ? 'null' : Array.isArray(x) ? 'list' : typeof x)];
