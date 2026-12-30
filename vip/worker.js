@@ -26,10 +26,17 @@ export default {
     const none = {'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex'};
     const email = await signedIn(req, env);
     if (!email) return new Response('Not signed in', {status: 403, headers: none});
-    // still a member? (sales.js keeps these tables: "manual" = people Mike added, "members" = Whop buyers)
-    const ok = await env.DB.prepare('SELECT 1 ok FROM manual WHERE email = ?1 UNION SELECT 1 FROM members WHERE email = ?1 AND ok = 1 LIMIT 1').bind(email).first();
+    // still a member? (sales.js keeps these tables: "manual" = people Mike added, "access" = Whop buyers and when their time is up)
+    const ok = await env.DB.prepare('SELECT 1 ok FROM manual WHERE email = ?1 UNION SELECT 1 FROM access WHERE email = ?1 AND until > ?2 LIMIT 1').bind(email, Date.now()).first();
     if (!ok) return new Response('Your VIP membership has ended. Renew it from the VIP Access box on therealcukey.github.io.', {status: 403, headers: none});
     const path = new URL(req.url).pathname;
+    if (path === '/admin') {  // Mike signs in to Bet Slip's VIP Sales tab: a 30-day pass to sales.js's /sales, handed over after the # so no server sees it
+      const k = await env.DB.prepare("SELECT v FROM keys WHERE k = 'sales' AND EXISTS (SELECT 1 FROM admins WHERE email = ?)").bind(email).first();
+      if (!k) return new Response('Not found', {status: 404, headers: none});
+      const exp = Date.now() + 30 * 864e5, e = new TextEncoder(), key = await crypto.subtle.importKey('raw', e.encode(k.v), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+      const sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', key, e.encode('sales.' + exp)))));
+      return new Response(null, {status: 302, headers: {...none, 'Referrer-Policy': 'no-referrer', Location: 'https://michaelmoshier1-rgb.github.io/bet-slip/#sales=' + encodeURIComponent(exp + '.' + sig)}});
+    }
     if (path === '/data.json') {
       const r = await fetch(FEED + '?t=' + Math.floor(Date.now() / 30000));
       if (!r.ok) return new Response('Feed unavailable', {status: 502, headers: none});
