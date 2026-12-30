@@ -284,13 +284,10 @@ const cls = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
 
 let RANGE = 'ALL';
 const RANGES = [['1D', 1], ['1W', 7], ['1M', 30], ['3M', 91], ['YTD', 'ytd'], ['ALL', 0]];
-const tail = p => p.key.split('|').slice(1).join('|');
-function series(done, vip) {              // one step per play, however far apart they were: t = the play's number. The VIP line moves on the plays that were VIP
-  const at = new Map(done.map((p, k) => [tail(p), k + 1])), add = Array(done.length + 1).fill(0);
-  vip.forEach(p => { let k = at.get(tail(p)); if (k == null) { k = done.findIndex(q => q.start > p.start); if (k < 0) k = done.length; } add[k] += p.profit || 0; });
-  let a = 0, v = 0; const A = [{t: 0, y: 0}], V = [{t: 0, y: add[0]}]; v = add[0];
-  done.forEach((p, k) => { A.push({t: k + 1, y: (a += p.profit || 0)}); V.push({t: k + 1, y: (v += add[k + 1])}); });
-  return [A, V];
+function series(free, vip) {              // one step per play, however far apart they were: t = the play's number, free and VIP in one order. Each line moves on its own plays
+  const Q = [...free.map(p => [p, 0]), ...vip.map(p => [p, 1])].sort((a, b) => a[0].start.localeCompare(b[0].start)), L = [[{t: 0, y: 0}], [{t: 0, y: 0}]], u = [0, 0];
+  Q.forEach(([p, v], k) => { u[v] += p.profit || 0; L[0].push({t: k + 1, y: u[0]}); L[1].push({t: k + 1, y: u[1]}); });
+  return L;
 }
 function smoothPath(P) {             // monotone cubic (Fritsch–Carlson): smooth, no overshoot
   const n = P.length; if (n < 3) return P.map((p, k) => `${k ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
@@ -312,7 +309,7 @@ function smoothPts(q) {                  // a light centered moving average, thi
   return q.map((p, k) => { const r = Math.min(w, k, n - 1 - k), sl = q.slice(k - r, k + r + 1); return {t: p.t, y: sl.reduce((a, b) => a + b.y, 0) / sl.length}; })
     .filter((p, k) => k % step === 0 || k === n - 1);
 }
-function chartSVG(pts, up, vip) {         // all plays, with the VIP plays as a gold line; both start the range at 0
+function chartSVG(pts, up, vip) {         // free plays, with the VIP plays as a gold line; both start the range at 0
   const W = 600, H = 220, pad = 6;
   if (pts.length < 2) pts = [{t: 0, y: 0}, {t: 1, y: 0}];
   const all = [...pts, ...vip], t1 = pts[pts.length - 1].t;
@@ -350,7 +347,7 @@ function seasonBox(lbl, sub, all, vip, pend, badge) {   // one box: every play, 
     return `<tr><td${g ? ' class="gold"' : ''}>${t}</td><td>${r.txt}</td><td class="${cls(r.u)}">${sgn(r.u, 1)}u</td><td class="${cls(r.roi)}">${sgn(r.roi, 1)}%</td><td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c, 1) + '%'}</td></tr>`; };
   const bt = all.filter(test).length;
   return `<section class="sbox ssn"><div class="lbl">${lbl}${sub ? `<small>${sub}</small>` : ''}</div>${badge || ''}
-    <table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th><th>CLV</th></tr>${row('All plays', all)}${row('VIP', vip, 1)}</table>
+    <table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th><th>CLV</th></tr>${row('Free plays', all)}${row('VIP', vip, 1)}</table>
     <p class="btn2">${bt === all.length ? 'Backtest' : bt ? 'Backtest included' : ''}${pend ? `${bt ? ' · ' : ''}${pend} pending` : ''}</p></section>`;
 }
 function statBox(lbl, sub, all, vip, pend, live) {      // a season: units, record, ROI, CLV and the day streak, then the same for VIP at VIP size
@@ -366,23 +363,23 @@ const ssnOf = d => +d.slice(0, 4) - (+d.slice(5, 7) < 8 ? 1 : 0), ssnLbl = y => 
 function results() {
   if (H === null) { history_(); return '<div class="empty">Loading…</div>'; }
   const byT = (a, b) => a.start.localeCompare(b.start);
-  const done = [...H, ...P.filter(p => p.res && !p.only)].sort(byT), vd = [...HV, ...VL.filter(p => p.res)].sort(byT);
-  const pend = P.filter(p => !p.res && !p.only).length;
+  const done = [...H, ...P.filter(p => p.res && !p.only)].filter(p => !p.vip).sort(byT), vd = [...HV, ...VL.filter(p => p.res)].sort(byT);
+  const pend = P.filter(p => !p.res && !p.vip && !p.only).length;                     // free plays and VIP plays are counted apart: no play is in both
   if (!done.length) return '<div class="empty">No graded plays yet.</div>';
   const now = Date.now(), td = etDay(new Date());
   const rg = RANGES.find(x => x[0] === RANGE)[1];
   const from = rg === 0 ? -Infinity : rg === 'ytd' ? new Date(new Date().getFullYear() + '-01-01T00:00-05:00').getTime() : now - rg * 864e5;
   const inR = ps => rg === 0 ? ps : ps.filter(p => new Date(p.start).getTime() >= from);
-  const dR = inR(done), aL = smoothPts(series(dR, [])[0]);
-  const tr = rec(done.filter(p => p.date === td)), rr = rec(dR);     // the headline follows the selected range
+  const dR = inR(done), vR = inR(vd), [aL, vL] = series(dR, vR).map(smoothPts);
+  const tr = rec(done.filter(p => p.date === td)), rr = rec(dR), vr = rec(vR);     // the headline follows the selected range
   const bySp = {};
   done.forEach(p => { const k = `${p.sport} ${p.mkt === 'total' ? 'Totals' : 'Spreads'}`; (bySp[k] = bySp[k] || []).push(p); });
   const vipSp = [...new Set(vd.map(p => p.sport))].flatMap(sp => ['Totals', 'Spreads'].map(m => [`${sp} VIP ${m}`, vd.filter(p => p.sport === sp && (p.mkt === 'total') === (m === 'Totals')), 1])).filter(x => x[1].length);   // VIP lines at VIP size: they add up to the VIP row
   const cur = ssnOf(td), S = y => ps => ps.filter(p => ssnOf(p.date) === y), now_ = S(cur), old = S(cur - 1);
   return `<section class="cbox"><div class="big"><b>${sgn(rr.u)}u</b><span class="roi">ROI <em class="${cls(rr.roi)}">${sgn(rr.roi, 1)}%</em></span></div>
     <div class="chg"><span class="${cls(tr.u)}">${tr.u < 0 ? '▼' : '▲'} ${Math.abs(tr.u).toFixed(2)}u (${tr.txt})</span> Today</div>
-    <div class="cwrap">${chartSVG(aL, rr.u >= 0, [])}</div>
-    ${dR.some(test) ? '<div class="leg"><span class="bn">Backtest included</span></div>' : ''}
+    <div class="cwrap">${chartSVG(aL, rr.u >= 0, vR.length ? vL : [])}</div>
+    <div class="leg"><span><i style="background:${rr.u >= 0 ? '#5fd03c' : '#ff453a'}"></i>Free plays</span>${vR.length ? `<span><i style="background:#ffd60a"></i>VIP <b class="${cls(vr.u)}">${sgn(vr.u, 1)}u</b></span>` : ''}${[...dR, ...vR].some(test) ? '<span class="bn">Backtest included</span>' : ''}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
     <div class="two">${statBox('This season', ssnLbl(cur), now_(done), now_(vd), pend, 1)}${statBox('Last season', ssnLbl(cur - 1), old(done), old(vd), 0)}</div>
     <div class="duo">
