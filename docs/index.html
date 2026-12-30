@@ -96,6 +96,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .sbox .v{font-size:26px;font-weight:800}.sbox .rc{font-size:20px;font-weight:800;margin:2px 0 6px}
 .sbox .kv{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.5px;margin-top:3px}.sbox .kv em{font-style:normal;font-size:15px;margin-left:6px}
 .sbox .pd{color:var(--muted);font-size:13px;margin-top:8px}
+.sbox .spt .vr td{background:rgba(10,132,255,.2)}.sbox .spt .vr td:first-child{box-shadow:-20px 0 0 rgba(10,132,255,.2)}.sbox .spt .vr td:last-child{box-shadow:20px 0 0 rgba(10,132,255,.2)}.sbox:has(.vr){overflow:hidden;padding-bottom:0}.sbox .lbl .vt{display:inline-block;line-height:15px;margin:-1px 0;vertical-align:top}
 .sbox .spt td,.sbox .spt th{padding:9px 0 9px 6px;font-size:14px}.sbox .spt td:first-child{font-weight:700;padding-left:0}
 .meta2{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;line-height:1.6}.meta2 b{color:var(--text)}
 .stk{position:absolute;top:12px;right:14px;display:flex;align-items:center;gap:3px;font-weight:800;font-size:16px;line-height:1}
@@ -335,16 +336,17 @@ function results() {
   const vd = VL.filter(p => p.res), vp = VL.filter(p => !p.res).length;
   const bySp = {};
   done.forEach(p => { const k = `${p.sport} ${p.mkt === 'total' ? 'Totals' : 'Spreads'}`; (bySp[k] = bySp[k] || []).push(p); });
+  const vipSp = [...new Set(vd.map(p => p.sport))].flatMap(sp => ['Totals', 'Spreads'].map(m => [`${sp} VIP ${m}`, vd.filter(p => p.sport === sp && (p.mkt === 'total') === (m === 'Totals')), 1])).filter(x => x[1].length);   // VIP lines at VIP size: they add up to the VIP box
   const rr = rec(rg === 0 ? done : done.filter(p => new Date(p.start).getTime() >= from));   // headline follows the selected range
   return `<section class="cbox"><div class="big"><b>${sgn(rr.u)}u</b><span class="roi">ROI <em class="${cls(rr.roi)}">${sgn(rr.roi, 1)}%</em></span></div>
     <div class="chg"><span class="${cls(tr.u)}">${tr.u < 0 ? '▼' : '▲'} ${Math.abs(tr.u).toFixed(2)}u (${tr.txt})</span> Today</div>
     <div class="cwrap">${chartSVG(smoothPts(pts, rg !== 1), chg >= 0, rg === 0)}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
-    <div class="two">${statBox('All time', done, pend)}${vd.length || vp ? statBox('🔒 VIP', vd, vp) : ''}</div>
+    <div class="two">${statBox('All time', done, pend)}${vd.length || vp ? statBox('<span class="vt">VIP</span>', vd, vp) : ''}</div>
     <div class="duo">
       <section class="sbox"><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
-        ${Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps]) => { const x = rec(ps);
-          return `<tr><td>${sp.replace(/^\w+/, s => s.toUpperCase())}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
+        ${[...Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u), ...vipSp].map(([sp, ps, v]) => { const x = rec(ps);
+          return `<tr${v ? ' class="vr"' : ''}><td>${sp.replace(/^\w+/, s => s.toUpperCase())}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
     </div>`;
 }
 
