@@ -28,7 +28,7 @@ export default {
     if (!email) return new Response('Not signed in', {status: 403, headers: none});
     // still a member? (sales.js keeps these tables: "manual" = people Mike added, "members" = Whop buyers)
     const ok = await env.DB.prepare('SELECT 1 ok FROM manual WHERE email = ?1 UNION SELECT 1 FROM members WHERE email = ?1 AND ok = 1 LIMIT 1').bind(email).first();
-    if (!ok) return new Response('Your VIP membership has ended. Renew it from the Purchase VIP box on therealcukey.github.io.', {status: 403, headers: none});
+    if (!ok) return new Response('Your VIP membership has ended. Renew it from the VIP Access box on therealcukey.github.io.', {status: 403, headers: none});
     const path = new URL(req.url).pathname;
     if (path === '/data.json') {
       const r = await fetch(FEED + '?t=' + Math.floor(Date.now() / 30000));

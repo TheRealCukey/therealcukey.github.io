@@ -119,7 +119,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .bt{color:var(--muted);font-weight:600;font-size:12px;margin-left:2px}
 .an{white-space:pre-line}
 .btn2{color:var(--muted);font-size:12px;margin:8px 0 0}
-/* Purchase VIP: the link in the header and its pop-up */
+/* VIP Access: the link in the header and its pop-up */
 .buy{appearance:none;border:0;background:none;padding:0;margin:0;font:inherit;font-weight:bolder;color:var(--text);cursor:pointer}
 .tw{display:inline-block;padding:6px 4px;margin:-6px 0;vertical-align:-3px;line-height:0}.tw:last-child{margin-right:-5px}.tw svg{width:15px;height:15px;fill:#fff}.bar{color:#fff;opacity:.45;margin:0 7px 0 4px}  /* X logo: Font Awesome Free, CC BY 4.0 */
 #vipbox{width:min(440px,calc(100vw - 36px));max-height:86vh;max-height:86dvh;overflow:auto;margin:auto;padding:0 18px 22px;background:var(--card);color:var(--text);border:1px solid #2c5e22;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
@@ -148,7 +148,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
   <header><div class="top"><img class="logo" src="logo.png?v=1" alt=""><script>if (window.VIP) { const l = document.currentScript.previousElementSibling; l.src = 'https://therealcukey.github.io/logo-vip.png'; }</script><div class="meta2" id="meta"></div></div><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="vip">VIP</button><button data-t="res">Results</button><button data-t="arc">Archives</button></nav></header>
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
-<dialog id="vipbox" aria-labelledby="viph"><div class="vh"><span id="viph">Purchase VIP</span><button class="vx" aria-label="Close" autofocus>✕</button></div>
+<dialog id="vipbox" aria-labelledby="viph"><div class="vh"><span id="viph">VIP Access</span><button class="vx" aria-label="Close" autofocus>✕</button></div>
 <h3>How We Win</h3>
 <p>Every play we post comes from our models. We bet into early lines, before the market sharpens up, to get the best number we can and maximize our CLV (closing line value).</p>
 <p>CLV is how much better your number is than the line at tip-off. Beating the closing line is the only way to win long term: it means you're making +EV bets, and +EV bets turn into a positive ROI% over time. The better your CLV, the higher your ROI will be in the long run. Our VIP plays are our strongest plays, with the best CLV and ROI of anything we post.</p>
@@ -434,7 +434,7 @@ function archives() {
   return `<div class="arc">${now_.map(day).join('')}</div>${old.length ? `<details class="day old"${SOPEN ? ' open' : ''}><summary><span class="chev">▶</span>Last season<small>${ssnLbl(cur - 1)}</small><span class="dr">${right(old.flatMap(d => BYDAY[d]).filter(p => p.res))}</span></summary><div class="arc">${old.map(day).join('')}</div></details>` : ''}${A.some(test) ? BTNOTE : ''}`;
 }
 
-function vipStats() {                      // the all-time VIP numbers in the Purchase VIP pop-up: last season, this season and every result since, the same as the All time VIP row on Results
+function vipStats() {                      // the all-time VIP numbers in the VIP Access pop-up: last season, this season and every result since, the same as the All time VIP row on Results
   const g = [...(HV || []), ...VL.filter(p => p.res)], r = rec(g), clv = avgClv(g), w = H === null;      // w: the older plays are still loading
   const box = (l, v, x) => `<div><b class="${w || x == null ? '' : cls(x)}">${w ? '—' : v}</b><span>${l}</span></div>`;
   document.getElementById('vstats').innerHTML = !g.length ? '' : `<h4>${w || H.length ? 'All time VIP results' : 'VIP results'}</h4>` + box('Record', r.txt) + box('Units', sgn(r.u, r.u >= 100 ? 1 : 2) + 'u', r.u) + box('ROI', sgn(r.roi, 1) + '%', r.roi) + (clv == null ? '' : box('CLV', sgn(clv, 1) + '%', clv)) +
@@ -448,7 +448,7 @@ function meta() {
   const done = p => p.res && !p.only;
   const line = (lbl, ps, b = [0, 0, 0]) => { const x = rec(ps), t = {u: x.u + b[2], txt: `${x.w + b[0]}-${x.l + b[1]}${x.pu ? '-' + x.pu : ''}`}, col = lbl === 'VIP' ? '#ffd60a' : t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
     return `${lbl === 'VIP' ? '<span class="gold">VIP</span>' : lbl} <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`; };
-  el.innerHTML = `${line('Free Plays', P.filter(p => done(p) && !p.vip), BASE[0])}<br>${line('VIP', VL.filter(done), BASE[1])}<br><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">Purchase VIP</button>'}`;
+  el.innerHTML = `${line('Free Plays', P.filter(p => done(p) && !p.vip), BASE[0])}<br>${line('VIP', VL.filter(done), BASE[1])}<br><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">VIP Access</button>'}`;
   const by = document.getElementById('buy'); if (by) by.onclick = () => { history_(); document.getElementById('vipbox').showModal(); };
 }
 function fitLines() {                     // play + units always on one line: the text shrinks until it all fits
