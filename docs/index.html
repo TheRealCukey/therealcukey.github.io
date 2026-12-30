@@ -392,7 +392,7 @@ function results() {
   const from = rg === 0 ? -Infinity : rg === 'ytd' ? new Date(new Date().getFullYear() + '-01-01T00:00-05:00').getTime() : now - rg * 864e5;
   const inR = ps => rg === 0 ? ps : ps.filter(p => new Date(p.start).getTime() >= from);
   const dR = inR(done), vR = inR(vd), [aL, vL] = series(dR, vR).map(smoothPts);
-  const tr = rec(done.filter(p => p.date === td)), rr = rec(dR);     // the headline follows the selected range
+  const tr = rec(done.filter(p => p.date === td)), rr = rec(dR), vr = rec(vR);     // the headline follows the selected range
   const bySp = {};
   done.forEach(p => { const k = `${p.sport} ${p.mkt === 'total' ? 'Totals' : 'Spreads'}`; (bySp[k] = bySp[k] || []).push(p); });
   const vipSp = [...new Set(vd.map(p => p.sport))].flatMap(sp => ['Totals', 'Spreads'].map(m => [`${sp} VIP ${m}`, vd.filter(p => p.sport === sp && (p.mkt === 'total') === (m === 'Totals')), 1])).filter(x => x[1].length);   // VIP lines at VIP size: they add up to the VIP row
@@ -400,7 +400,7 @@ function results() {
   return `<section class="cbox"><div class="big"><b>${sgn(rr.u)}u</b><span class="roi">ROI <em class="${cls(rr.roi)}">${sgn(rr.roi, 1)}%</em></span></div>
     <div class="chg"><span class="${cls(tr.u)}">${tr.u < 0 ? '▼' : '▲'} ${Math.abs(tr.u).toFixed(2)}u (${tr.txt})</span> Today</div>
     <div class="cwrap">${chartSVG(aL, rr.u >= 0, vR.length ? vL : [])}</div>
-    <div class="leg"><span><i style="background:${rr.u >= 0 ? '#5fd03c' : '#ff453a'}"></i>Free plays</span>${vR.length ? `<span><i style="background:#ffd60a"></i>VIP</span>` : ''}</div>
+    <div class="leg"><span><i style="background:${rr.u >= 0 ? '#5fd03c' : '#ff453a'}"></i>Free plays</span>${vR.length ? `<span><i style="background:#ffd60a"></i>VIP <b class="${cls(vr.u)}">${sgn(vr.u)}u</b> &nbsp;ROI <b class="${cls(vr.roi)}">${sgn(vr.roi, 1)}%</b></span>` : ''}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
     <div class="two">${statBox('This season', ssnLbl(cur), now_(done), now_(vd), pend, VL.filter(p => !p.res).length, 1)}${statBox('Last season', ssnLbl(cur - 1), old(done), old(vd), pend ? -1 : 0, 0)}</div>
     <div class="duo">
