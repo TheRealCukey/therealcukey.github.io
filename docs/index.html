@@ -418,7 +418,7 @@ function vipStats() {                      // the all-time VIP numbers in the Pu
   const g = [...(HV || []), ...VL.filter(p => p.res)], r = rec(g), clv = avgClv(g), w = H === null;      // w: the older plays are still loading
   const box = (l, v, x) => `<div><b class="${w || x == null ? '' : cls(x)}">${w ? '—' : v}</b><span>${l}</span></div>`;
   document.getElementById('vstats').innerHTML = !g.length ? '' : `<h4>${w || H.length ? 'All time VIP results' : 'VIP results'}</h4>` + box('Record', r.txt) + box('Units', sgn(r.u, r.u >= 100 ? 1 : 2) + 'u', r.u) + box('ROI', sgn(r.roi, 1) + '%', r.roi) + (clv == null ? '' : box('CLV', sgn(clv, 1) + '%', clv)) +
-    (g.some(test) ? `<small>${w || H.length ? 'Last season and this season<br>' : ''}Backtest through Dec 29, 2026</small>` : '');
+    (g.some(test) ? '<small>Backtest included</small>' : '');
 }
 function meta() {
   const el = document.getElementById('meta'); if (!el || !P.length) return;
