@@ -99,7 +99,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .sbox .pd{color:var(--muted);font-size:13px;margin-top:8px}
 .sbox .lbl .gold,.sbox .spt .gold{color:#ffd60a}
 .part{position:relative}.part+.part{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.part .stk{top:-1px;right:0}.part .v{font-size:19px}.part .rc{font-size:15px;margin:1px 0 4px}.part .lbl{font-size:11px}.part .lbl small{font-size:10.5px}.part .kv{font-size:11.5px;margin-top:2px}.part .kv em{font-size:12.5px}.part .stk{font-size:14px}.two .sbox .part .v{font-size:19px}.two .sbox .pd,.two .sbox .btn2{font-size:11.5px;margin:6px 0 0}.part+.part .stk{top:11px}.sbox .lbl .wh{color:#fff}.sttl{margin-bottom:10px!important}.sttl small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.3px;margin-top:1px}.part .lbl small{display:block;font-weight:600;letter-spacing:.3px;margin-top:1px}.ssn{position:relative}.ssn .lbl{color:#fff;margin-bottom:0}.ssn .lbl small{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.3px;margin-left:8px}.ssn .btn2{margin:6px 0 0}.ssn .btn2:empty{display:none}
-.btnote{color:var(--muted);font-size:13px;text-align:center;margin:16px 0 4px}
+.btnote{color:#d0d0d5;text-shadow:0 1px 4px #000,0 0 10px #000;font-size:13px;text-align:center;margin:16px 0 4px}
 .leg{display:flex;align-items:center;gap:14px;font-size:12px;font-weight:600;color:var(--muted);padding:2px 2px 4px}.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}.leg .bn{margin-left:auto;font-weight:500}.leg span{white-space:nowrap}.sbox .spt td{white-space:nowrap}
 .old>summary small{color:var(--muted);font-size:12px;font-weight:600;margin-left:-2px}.old>.arc{padding:0 10px 12px;border-top:1px solid var(--line)}.old .day{background:#131316}
 .sbox .spt td,.sbox .spt th{padding:9px 0 9px 6px;font-size:14px}.sbox .spt td:first-child{font-weight:700;padding-left:0}
@@ -166,7 +166,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 // A VIP play stays off the public pages until it's graded; before that it's only on the VIP tab, behind the sign-in.
 // Plays that tipped before the switch (Dec 29, 5 PM) were never up here beforehand: they are the backtest BTNOTE tells about.
 const LIVE = '2026-12-29T17:00', test = p => p.start < LIVE;
-const BTNOTE = '<p class="btnote">Backtest is included</p>';      // the one disclaimer at the bottom of Results and Archives, in place of a label on every box and play
+const BTNOTE = '<p class="btnote">Backtest is included</p>';      // the one disclaimer at the bottom of every page, in place of a label on every box and play
 const BOTH = ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/', 'https://michaelmoshier1-rgb.github.io/bet-slip/'];
 const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
 // VIP: the plays both models lock (Bet Slip's +CLV). They're never loaded here. The tab opens VIP_URL, where Cloudflare asks for an
@@ -174,7 +174,7 @@ const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', nca
 const VIP_URL = 'https://vip.cukey.workers.dev/', isVip = !!window.VIP;
 let TAB = 'today', P = [], UPD = null, V = null, VL = [];
 // The backtest behind Results and Archives: plays today's rules would have taken before the tracked record starts on Dec 8, last season's included.
-// BTNOTE says so on both pages. The header and the plays tabs never read it. H = the plays, HV = the VIP ones at VIP size, null until loaded
+// BTNOTE says so on both pages. The plays tabs never read it, and the header has its totals in BASE. H = the plays, HV = the VIP ones at VIP size, null until loaded
 let H = null, HV = null, HWAIT = false;
 async function history_() {
   if (HWAIT) return; HWAIT = true;
@@ -438,13 +438,16 @@ function vipStats() {                      // the all-time VIP numbers in the Pu
   document.getElementById('vstats').innerHTML = !g.length ? '' : `<h4>${w || H.length ? 'All time VIP results' : 'VIP results'}</h4>` + box('Record', r.txt) + box('Units', sgn(r.u, r.u >= 100 ? 1 : 2) + 'u', r.u) + box('ROI', sgn(r.roi, 1) + '%', r.roi) + (clv == null ? '' : box('CLV', sgn(clv, 1) + '%', clv)) +
     (g.some(test) ? '<small>Backtest included</small>' : '');
 }
+// this season's plays in history.json (graded, never change), added up here so the header is right at once: [wins, losses, units]. Free plays, then VIP at VIP size
+const BASE = {2026: [[225, 166, 198.7385001], [6, 3, 10.0022]]};
 function meta() {
   const el = document.getElementById('meta'); if (!el || !P.length) return;
+  // same numbers as the This season box on Results: free plays, then VIP
   const td = etDay(new Date()), y = +td.slice(0, 4) - (+td.slice(5, 7) < 8 ? 1 : 0);   // season runs Aug 1 -> Jul 31
   const ssn = p => p.res && !p.only && p.date >= y + '-08-01';
-  const line = (lbl, ps) => { const t = rec(ps), col = t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
+  const line = (lbl, ps, b = [0, 0, 0]) => { const x = rec(ps), t = {u: x.u + b[2], txt: `${x.w + b[0]}-${x.l + b[1]}${x.pu ? '-' + x.pu : ''}`}, col = t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
     return `${lbl === 'VIP' ? '<span class="gold">VIP</span>' : lbl} <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`; };
-  el.innerHTML = `${line('Season PnL', P.filter(ssn))}<br>${line('VIP', VL.filter(ssn))}<br><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">Purchase VIP</button>'}`;
+  el.innerHTML = `${line('Free Plays this season', P.filter(p => ssn(p) && !p.vip), (BASE[y] || [])[0])}<br>${line('VIP', VL.filter(ssn), (BASE[y] || [])[1])}<br><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">Purchase VIP</button>'}`;
   const by = document.getElementById('buy'); if (by) by.onclick = () => { history_(); document.getElementById('vipbox').showModal(); };
 }
 function fitLines() {                     // play + units always on one line: the text shrinks until it all fits
@@ -458,7 +461,7 @@ function render() {
   meta(); vipStats();
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   const m = document.getElementById('main');
-  m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : TAB === 'vip' ? vip() : today();
+  m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : (TAB === 'vip' ? vip() : today()) + (BASE[ssnOf(etDay(new Date()))] ? BTNOTE : '');      // the header on these pages counts the backtest too
   m.querySelectorAll('.rng button').forEach(bt => bt.onclick = () => { RANGE = bt.dataset.r; render(); });
   m.querySelectorAll('details.day').forEach(el => el.ontoggle = () => { const d = el.dataset.d;
     if (!d) SOPEN = el.open; else if (el.open) { AOPEN.add(d); const b = el.querySelector('.db'); if (!b.innerHTML) b.innerHTML = dayBody(BYDAY[d]); } else AOPEN.delete(d);
