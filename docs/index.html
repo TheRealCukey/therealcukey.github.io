@@ -121,7 +121,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .btn2{color:var(--muted);font-size:12px;margin:8px 0 0}
 /* VIP Access: the link in the header and its pop-up */
 .buy{appearance:none;border:0;background:none;padding:0;margin:0;font:inherit;font-weight:bolder;color:var(--text);cursor:pointer}
-.tw{display:inline-block;padding:6px 4px;margin:-6px 0;vertical-align:-3px;line-height:0}.tw:last-child{margin-right:-5px}.tw svg{width:15px;height:15px;fill:#fff}.bar{color:#fff;opacity:.45;margin:0 7px 0 4px}  /* X logo: Font Awesome Free, CC BY 4.0 */
+.hl{margin-top:5px}.tw{display:inline-block;padding:6px 4px;margin:-6px 0;vertical-align:-3px;line-height:0}.tw:last-child{margin-right:-5px}.tw svg{width:15px;height:15px;fill:#fff}.bar{color:#fff;opacity:.45;margin:0 7px 0 4px}  /* X logo: Font Awesome Free, CC BY 4.0 */
 #vipbox{width:min(440px,calc(100vw - 36px));max-height:86vh;max-height:86dvh;overflow:auto;margin:auto;padding:0 18px 22px;background:var(--card);color:var(--text);border:1px solid #2c5e22;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
 #vipbox::backdrop{background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #vipbox .vh{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:19px;position:sticky;top:0;background:var(--card);padding:16px 0 12px}
@@ -448,7 +448,7 @@ function meta() {
   const done = p => p.res && !p.only;
   const line = (lbl, ps, b = [0, 0, 0]) => { const x = rec(ps), t = {u: x.u + b[2], txt: `${x.w + b[0]}-${x.l + b[1]}${x.pu ? '-' + x.pu : ''}`}, col = lbl === 'VIP' ? '#ffd60a' : t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
     return `${lbl === 'VIP' ? '<span class="gold">VIP</span>' : lbl} <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`; };
-  el.innerHTML = `${line('Free Plays', P.filter(p => done(p) && !p.vip), BASE[0])}<br>${line('VIP', VL.filter(done), BASE[1])}<br><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">VIP Access</button>'}`;
+  el.innerHTML = `${line('Free Plays', P.filter(p => done(p) && !p.vip), BASE[0])}<br>${line('VIP', VL.filter(done), BASE[1])}<div class="hl"><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">VIP Access</button>'}</div>`;
   const by = document.getElementById('buy'); if (by) by.onclick = () => { history_(); document.getElementById('vipbox').showModal(); };
 }
 function fitLines() {                     // play + units always on one line: the text shrinks until it all fits
