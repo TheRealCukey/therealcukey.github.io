@@ -345,7 +345,7 @@ function results() {
     <div class="two">${statBox('All time', done, pend)}${vd.length || vp ? statBox('<span class="vt">VIP</span>', vd, vp) : ''}</div>
     <div class="duo">
       <section class="sbox"><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
-        ${[...Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u), ...vipSp].map(([sp, ps, v]) => { const x = rec(ps);
+        ${[...Object.entries(bySp), ...vipSp].sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps, v]) => { const x = rec(ps);
           return `<tr><td>${v ? '<span class="vt">' : ''}${sp.replace(/^\w+/, s => s.toUpperCase())}${v ? '</span>' : ''}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
     </div>`;
 }
