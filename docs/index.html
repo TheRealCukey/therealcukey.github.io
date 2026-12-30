@@ -118,8 +118,9 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
 <script>
-// Regular plays = Bet Slip's +Cukey plays (early.json -> bets, 3u and up) that aren't also +CLV. VIP plays = +CLV (early.json -> both), at
-// +CLV's own size. Results, chart and archives count both, each game once. Write-ups are filled in from a template when a play locks.
+// Regular plays = Bet Slip's +Cukey plays (early.json -> bets, 3u and up) that aren't also +CLV. VIP plays = +CLV (early.json -> both).
+// Season PnL, All Time, the chart and the archives are +Cukey's plays, VIP ones included, all at +Cukey's size. The VIP line, box and tab use
+// +CLV's own size. A VIP play that +Cukey had under 3u shows in the archives but isn't in the totals (p.only). Write-ups are filled in from a template when a play locks.
 // A VIP play stays off the public pages until it's graded; before that it's only on the VIP tab, behind the sign-in.
 // Plays that tipped before the switch (Dec 29, 5 PM) were never up here beforehand, so they carry the Backtest label.
 const LIVE = '2026-12-29T17:00', test = p => p.start < LIVE;
@@ -128,7 +129,7 @@ const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', nca
 // VIP: the plays both models lock (Bet Slip's +CLV). They're never loaded here. The tab opens VIP_URL, where Cloudflare asks for an
 // email and a one-time code first. That Worker (vip/worker.js) serves this same page with window.VIP set, plus the plays at /data.json.
 const VIP_URL = 'https://vip.cukey.workers.dev/', isVip = !!window.VIP;
-let TAB = 'today', P = [], UPD = null, V = null;
+let TAB = 'today', P = [], UPD = null, V = null, VL = [];
 const AOPEN = new Set();
 try { TAB = localStorage.getItem('ck_tab') || 'today'; } catch (e) {}
 if (isVip) TAB = 'vip'; else if (TAB === 'vip') TAB = 'today';
@@ -158,7 +159,9 @@ async function load() {
   if (!early || !early.bets) return;            // keep what's on screen if the feed can't be reached
   UPD = early.updated;
   const id = b => b.key.split('|').slice(1).join('|'), clv = ((early.both || {}).bets || []).filter(b => b.result !== 'void'), on = new Set(clv.map(id));
-  P = [...mapPlays(early.bets.filter(b => !on.has(id(b)))), ...mapPlays(clv, true)].sort((a, b) => a.start.localeCompare(b.start));
+  const has = new Set(early.bets.filter(b => b.result !== 'void').map(id));
+  VL = mapPlays(clv, true);
+  P = [...mapPlays(early.bets).map(p => ({...p, vip: on.has(id(p))})), ...VL.filter(p => !has.has(id(p))).map(p => ({...p, only: true}))].sort((a, b) => a.start.localeCompare(b.start));
   render();
 }
 function mapPlays(bets, vip = false) {
@@ -283,8 +286,8 @@ function statBox(lbl, done, pend) {       // All time / VIP: units, record, ROI,
     ${n >= 2 ? streakBadge(n, up) : ''}${pend ? `<div class="pd">${pend} pending</div>` : ''}${done.some(test) ? '<p class="btn2">Backtest included</p>' : ''}</section>`;
 }
 function results() {
-  const done = P.filter(p => p.res).sort((a, b) => a.start.localeCompare(b.start));
-  const pend = P.filter(p => !p.res).length;
+  const done = P.filter(p => p.res && !p.only).sort((a, b) => a.start.localeCompare(b.start));
+  const pend = P.filter(p => !p.res && !p.only).length;
   if (!done.length) return '<div class="empty">No graded plays yet.</div>';
   const r = rec(done), now = Date.now(), td = etDay(new Date());
   const rg = RANGES.find(x => x[0] === RANGE)[1];
@@ -295,7 +298,7 @@ function results() {
   if (rg !== 0) pts[0].t = Math.max(pts[0].t, from);
   const chg = (inR.length ? inR[inR.length - 1].y : base) - base;
   const tdp = done.filter(p => p.date === td), tr = rec(tdp);
-  const vd = done.filter(p => p.vip), vp = P.filter(p => p.vip && !p.res).length;
+  const vd = VL.filter(p => p.res), vp = VL.filter(p => !p.res).length;
   const bySp = {};
   done.forEach(p => { const k = `${p.sport} ${p.mkt === 'total' ? 'Totals' : 'Spreads'}`; (bySp[k] = bySp[k] || []).push(p); });
   const rr = rec(rg === 0 ? done : done.filter(p => new Date(p.start).getTime() >= from));   // headline follows the selected range
@@ -316,7 +319,7 @@ function archives() {
   const byDay = {};
   P.filter(p => out(p) && (p.res || !p.vip || isVip)).forEach(p => (byDay[p.date] = byDay[p.date] || []).push(p));
   return '<div class="arc">' + Object.entries(byDay).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ps]) => {
-    const g = ps.filter(p => p.res), x = rec(g), sp = {};
+    const g0 = ps.filter(p => p.res), g1 = g0.filter(p => !p.only), g = g1.length ? g1 : g0, x = rec(g), sp = {};      // a day with only VIP-only plays shows their record
     ps.forEach(p => (sp[p.sport] = sp[p.sport] || []).push(p));
     const sports = Object.entries(sp).map(([s, l]) => [s, l.sort((a, b) => a.start.localeCompare(b.start))])
       .sort((a, b) => a[1][0].start.localeCompare(b[1][0].start));
@@ -332,10 +335,10 @@ function archives() {
 function meta() {
   const el = document.getElementById('meta'); if (!el || !P.length) return;
   const td = etDay(new Date()), y = +td.slice(0, 4) - (+td.slice(5, 7) < 8 ? 1 : 0);   // season runs Aug 1 -> Jul 31
-  const done = P.filter(p => p.res && p.date >= y + '-08-01');
+  const ssn = p => p.res && !p.only && p.date >= y + '-08-01';
   const line = (lbl, ps) => { const t = rec(ps), col = t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
     return `${lbl} <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`; };
-  el.innerHTML = `${UPD ? `Updated <b>${new Date(UPD).toLocaleTimeString('en-US', {timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit'})}</b><br>` : ''}${line('Season PnL', done)}<br>${line('VIP', done.filter(p => p.vip))}`;
+  el.innerHTML = `${UPD ? `Updated <b>${new Date(UPD).toLocaleTimeString('en-US', {timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit'})}</b><br>` : ''}${line('Season PnL', P.filter(ssn))}<br>${line('VIP', VL.filter(ssn))}`;
 }
 function fitLines() {                     // play + units always on one line: the text shrinks until it all fits
   document.querySelectorAll('.fit').forEach(el => { if (!el.clientWidth) return; el.style.fontSize = '';
