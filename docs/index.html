@@ -371,13 +371,13 @@ function seasonBox(lbl, sub, all, vip, pend, badge) {   // one box: every play (
     <table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th><th>CLV</th></tr>${[['All plays', [...all, ...vip]], ['Free plays', all], ['VIP', vip, 1]].sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(x => row(...x)).join('')}</table>
     <p class="btn2">${pend ? `${pend} pending` : ''}</p></section>`;
 }
-function statBox(lbl, sub, all, vip, pend, live) {      // a season: units, record, ROI, CLV and the day streak, then the same for VIP at VIP size
+// pend -1 = an empty line, so VIP starts at the same height in both boxes
+function statBox(lbl, sub, all, vip, pend, vpend, live) {      // a season: units, record, ROI, CLV and the day streak, then the same for VIP at VIP size
   if (!all.length) return '';
-  const part = (ps, head) => { const r = rec(ps), c = avgClv(ps);
+  const part = (ps, head, n) => { const r = rec(ps), c = avgClv(ps);
     return `<div class="part">${head}<div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}</div>
-    <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>${c == null ? '' : `<div class="kv">CLV <em class="${cls(c)}">${sgn(c, 1)}%</em></div>`}${live ? streak(ps) : ''}</div>`; };
-  return `<section class="sbox"><div class="lbl sttl">${lbl}<small>${sub}</small></div>${part(all, '<div class="lbl"><span class="wh">Free plays</span></div>')}${vip.length ? part(vip, '<div class="lbl"><span class="gold">VIP</span></div>') : ''}
-    ${pend ? `<div class="pd">${pend} pending</div>` : ''}</section>`;
+    <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>${c == null ? '' : `<div class="kv">CLV <em class="${cls(c)}">${sgn(c, 1)}%</em></div>`}${n ? `<div class="pd">${n < 0 ? '&nbsp;' : n + ' pending'}</div>` : ''}${live ? streak(ps) : ''}</div>`; };
+  return `<section class="sbox"><div class="lbl sttl">${lbl}<small>${sub}</small></div>${part(all, '<div class="lbl"><span class="wh">Free plays</span></div>', pend)}${vip.length ? part(vip, '<div class="lbl"><span class="gold">VIP</span></div>', vpend) : ''}</section>`;
 }
 const ssnOf = d => +d.slice(0, 4) - (+d.slice(5, 7) < 8 ? 1 : 0), ssnLbl = y => `${y}-${String(y + 1).slice(2)}`;   // season runs Aug 1 -> Jul 31
 function results() {
@@ -401,7 +401,7 @@ function results() {
     <div class="cwrap">${chartSVG(aL, rr.u >= 0, vR.length ? vL : [])}</div>
     <div class="leg"><span><i style="background:${rr.u >= 0 ? '#5fd03c' : '#ff453a'}"></i>Free plays</span>${vR.length ? `<span><i style="background:#ffd60a"></i>VIP</span>` : ''}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
-    <div class="two">${statBox('This season', ssnLbl(cur), now_(done), now_(vd), pend, 1)}${statBox('Last season', ssnLbl(cur - 1), old(done), old(vd), 0)}</div>
+    <div class="two">${statBox('This season', ssnLbl(cur), now_(done), now_(vd), pend, VL.filter(p => !p.res).length, 1)}${statBox('Last season', ssnLbl(cur - 1), old(done), old(vd), pend ? -1 : 0, 0)}</div>
     <div class="duo">
       ${seasonBox('All time', '', done, vd, 0)}
       <section class="sbox ssn"><div class="lbl">By bet type<small>All time</small></div><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
