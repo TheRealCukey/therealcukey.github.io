@@ -110,7 +110,8 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .arc .day:first-child{border-top:0}
 .ecenter{min-height:calc(100vh - 210px);min-height:calc(100dvh - 210px);display:flex;align-items:center;justify-content:center}
 .ebox{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:0;padding:22px 16px;color:var(--text);font-weight:600}
-.un{flex:none;color:#ffd60a;background:rgba(255,214,10,.14);border-radius:999px;padding:.22em .62em;font-weight:800;font-size:.8em;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:.3px;text-shadow:0 0 8px rgba(255,214,10,.35);white-space:nowrap}
+.un{flex:none;color:#fff;background:rgba(255,255,255,.14);border-radius:999px;padding:.22em .62em;font-weight:800;font-size:.8em;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:.3px;white-space:nowrap}
+.un.vu{color:#ffd60a;background:rgba(255,214,10,.14);text-shadow:0 0 8px rgba(255,214,10,.35)}   /* gold = VIP */
 .fit{display:flex;align-items:center;gap:.5em;white-space:nowrap}
 .aplay .ptl.fit .pl{font-size:1em}.aplay .ptl.fit .pu{font-size:.82em;flex:none}.aplay .ptl.fit{font-size:16px}
 .bt{color:var(--muted);font-weight:600;font-size:12px;margin-left:2px}
@@ -266,7 +267,7 @@ function today(P0 = P, vip = false) {
   return `<div class="sub"><span>${new Date().toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric'})}</span><span>${list.length} play${list.length > 1 ? 's' : ''}</span></div>` +
     boxes.map(([sp, ps]) => `<section class="box"><div class="bh"><span>${sp.toUpperCase()}</span><small>${ps.length} play${ps.length > 1 ? 's' : ''}</small></div>
       ${ps.map(p => `<div class="play"><div class="meta"><span class="t">${p.date !== td ? dayLbl(p.start) + ' · ' : ''}${tm(p.start)}</span>${liveClv(p)}<span class="r">${status(p)}${logos(p)}</span></div>
-        <p class="pl fit"><span>${esc(p.play)}</span><span class="un">${p.units}u</span></p><p class="an">${esc(p.an)}</p>${test(p) ? '<p class="btn2">Backtest</p>' : ''}</div>`).join('')}</section>`).join('');
+        <p class="pl fit"><span>${esc(p.play)}</span><span class="un${vip ? ' vu' : ''}">${p.units}u</span></p><p class="an">${esc(p.an)}</p>${test(p) ? '<p class="btn2">Backtest</p>' : ''}</div>`).join('')}</section>`).join('');
 }
 
 function vip() {                          // VIP plays show the moment they lock, tomorrow's games included
@@ -416,7 +417,7 @@ function dayBody(ps) {
   return Object.entries(sp).map(([s, l]) => [s, l.sort((a, b) => a.start.localeCompare(b.start))]).sort((a, b) => a[1][0].start.localeCompare(b[1][0].start))
     .map(([s, l]) => `<div class="spt-h">${s.toUpperCase()}</div>${l.map(p => `<div class="aplay">
         <div class="meta"><span class="t">${tm(p.start)}</span>${p.vip ? '<span class="vt">VIP</span>' : ''}${p.res && p.clv != null ? `<span class="cv">CLV <b class="${cls(p.clv)}">${sgn(p.clv * 100, 1)}%</b></span>` : ''}<span class="r">${!p.res && new Date(p.start) <= new Date() ? status(p) : ''}${logos(p)}</span></div>
-        <div class="ptl fit"><p class="pl ${p.res || ''}">${esc(p.play)}</p>${p.res ? `<span class="pu ${cls(p.profit || 0)}">${sgn(p.profit || 0)}u</span>` : `<span class="un">${p.units}u</span>`}</div>
+        <div class="ptl fit"><p class="pl ${p.res || ''}">${esc(p.play)}</p>${p.res ? `<span class="pu ${cls(p.profit || 0)}">${sgn(p.profit || 0)}u</span>` : `<span class="un${p.vip ? ' vu' : ''}">${p.units}u</span>`}</div>
         <p class="an">${esc(p.an)}</p></div>`).join('')}`).join('');
 }
 function archives() {
