@@ -377,7 +377,7 @@ function meta() {
   const ssn = p => p.res && !p.only && p.date >= y + '-08-01';
   const line = (lbl, ps) => { const t = rec(ps), col = t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
     return `${lbl} <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`; };
-  el.innerHTML = `${line('Season PnL', P.filter(ssn))}<br>${line('VIP', VL.filter(ssn))}${isVip ? '' : '<br><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a><span class="bar">|</span><button class="buy" id="buy">Purchase VIP</button>'}`;
+  el.innerHTML = `${line('Season PnL', P.filter(ssn))}<br>${line('VIP', VL.filter(ssn))}<br><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">Purchase VIP</button>'}`;
   const by = document.getElementById('buy'); if (by) by.onclick = () => document.getElementById('vipbox').showModal();
 }
 function fitLines() {                     // play + units always on one line: the text shrinks until it all fits
