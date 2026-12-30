@@ -367,7 +367,7 @@ function seasonBox(lbl, sub, all, vip, pend, badge) {   // one box: every play (
     return `<tr><td${g ? ' class="gold"' : ''}>${t}</td><td>${r.txt}</td><td class="${cls(r.u)}">${sgn(r.u, 1)}u</td><td class="${cls(r.roi)}">${sgn(r.roi, 1)}%</td><td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c, 1) + '%'}</td></tr>`; };
   const bt = all.filter(test).length;
   return `<section class="sbox ssn"><div class="lbl">${lbl}${sub ? `<small>${sub}</small>` : ''}</div>${badge || ''}
-    <table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th><th>CLV</th></tr>${row('All plays', [...all, ...vip])}${row('Free plays', all)}${row('VIP', vip, 1)}</table>
+    <table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th><th>CLV</th></tr>${[['All plays', [...all, ...vip]], ['Free plays', all], ['VIP', vip, 1]].sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(x => row(...x)).join('')}</table>
     <p class="btn2">${bt === all.length ? 'Backtest' : bt ? 'Backtest included' : ''}${pend ? `${bt ? ' · ' : ''}${pend} pending` : ''}</p></section>`;
 }
 function statBox(lbl, sub, all, vip, pend, live) {      // a season: units, record, ROI, CLV and the day streak, then the same for VIP at VIP size
