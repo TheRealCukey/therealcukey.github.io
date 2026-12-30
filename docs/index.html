@@ -74,9 +74,6 @@ td:first-child,th:first-child{text-align:left}
 .pl.win{color:var(--win)}.pl.loss{color:var(--loss)}.pl.push{color:var(--push)}
 .top{display:flex;align-items:center;padding:2px 2px 16px}
 .logo{height:40px;width:auto;display:block}
-.logo.lv{animation:glow 2.6s ease-in-out infinite;filter:drop-shadow(0 0 5px rgba(255,214,10,.75)) drop-shadow(0 0 12px rgba(255,190,0,.45))}   /* signed in to VIP: gold and glowing */
-@keyframes glow{50%{filter:drop-shadow(0 0 8px rgba(255,214,10,1)) drop-shadow(0 0 20px rgba(255,190,0,.75))}}
-@media(prefers-reduced-motion:reduce){.logo.lv{animation:none}}
 body{background:transparent}
 body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,#000 0,#000 150px,#04140a 40%,#0a2e12 75%,#14501c 100%)}
 header{background:linear-gradient(to bottom,#000 85%,rgba(0,0,0,0))}
@@ -148,7 +145,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 </head>
 <body>
 <div class="wrap">
-  <header><div class="top"><img class="logo" src="logo.png?v=1" alt=""><script>if (window.VIP) { const l = document.currentScript.previousElementSibling; l.src = 'https://therealcukey.github.io/logo-vip.png'; l.classList.add('lv'); }</script><div class="meta2" id="meta"></div></div><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="vip">VIP</button><button data-t="res">Results</button><button data-t="arc">Archives</button></nav></header>
+  <header><div class="top"><img class="logo" src="logo.png?v=1" alt=""><script>if (window.VIP) { const l = document.currentScript.previousElementSibling; l.src = 'https://therealcukey.github.io/logo-vip.png'; }</script><div class="meta2" id="meta"></div></div><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="vip">VIP</button><button data-t="res">Results</button><button data-t="arc">Archives</button></nav></header>
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
 <dialog id="vipbox" aria-labelledby="viph"><div class="vh"><span id="viph">Purchase VIP</span><button class="vx" aria-label="Close" autofocus>✕</button></div>
