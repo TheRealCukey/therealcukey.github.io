@@ -98,7 +98,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .sbox .kv{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.5px;margin-top:3px}.sbox .kv em{font-style:normal;font-size:15px;margin-left:6px}
 .sbox .pd{color:var(--muted);font-size:13px;margin-top:8px}
 .sbox .lbl .gold,.sbox .spt .gold{color:#ffd60a}
-.part{position:relative}.part+.part{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.part .stk{top:-1px;right:0}.part .v{font-size:19px}.part .rc{font-size:15px;margin:1px 0 4px}.part .lbl{font-size:11px}.part .lbl small{font-size:10.5px}.part .kv{font-size:11.5px;margin-top:2px}.part .kv em{font-size:12.5px}.part .stk{font-size:14px}.two .sbox .part .v{font-size:19px}.two .sbox .pd,.two .sbox .btn2{font-size:11.5px;margin:6px 0 0}.part+.part .stk{top:11px}.sbox .lbl .wh{color:#fff}.ssub{color:var(--muted);font-size:10.5px;font-weight:600;margin:0 0 6px}.sttl{margin-bottom:10px!important}.sttl small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.3px;margin-top:1px}.part .lbl small{display:block;font-weight:600;letter-spacing:.3px;margin-top:1px}.ssn{position:relative}.ssn .lbl{color:#fff;margin-bottom:0}.ssn .lbl small{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.3px;margin-left:8px}.ssn .btn2{margin:6px 0 0}.ssn .btn2:empty{display:none}
+.part{position:relative}.part+.part{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.part .stk{top:-1px;right:0}.part .v{font-size:19px}.part .rc{font-size:15px;margin:1px 0 4px}.part .lbl{font-size:11px}.part .lbl small{font-size:10.5px}.part .kv{font-size:11.5px;margin-top:2px}.part .kv em{font-size:12.5px}.part .stk{font-size:14px}.two .sbox .part .v{font-size:19px}.two .sbox .pd,.two .sbox .btn2{font-size:11.5px;margin:6px 0 0}.part+.part .stk{top:11px}.sbox .lbl .wh{color:#fff}.half{margin-top:12px}.hv{display:grid;grid-template-columns:1fr 1fr;margin-top:12px}.hv .part+.part{border-top:0;margin-top:0;padding-top:0;border-left:1px solid #fff;padding-left:16px}.hv .part:first-child{padding-right:16px}.hv .part .lbl{margin-bottom:4px}.hv .part+.part .stk{top:-1px}.hv .part:first-child .stk{right:16px}.hv .pd{font-size:11.5px;margin:6px 0 0}.sttl{margin-bottom:10px!important}.sttl small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.3px;margin-top:1px}.part .lbl small{display:block;font-weight:600;letter-spacing:.3px;margin-top:1px}.ssn{position:relative}.ssn .lbl{color:#fff;margin-bottom:0}.ssn .lbl small{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.3px;margin-left:8px}.ssn .btn2{margin:6px 0 0}.ssn .btn2:empty{display:none}
 .big{display:grid!important;grid-template-columns:auto auto 1fr;align-items:baseline;gap:4px 10px;padding-bottom:4px}.big .bl{font-size:12px;font-weight:700;white-space:nowrap}.big b{font-size:13px!important;letter-spacing:0!important;line-height:1.2;text-align:right;font-variant-numeric:tabular-nums}.big .fp{color:#5fd03c}.big .fn{color:#ff453a}.big .vp{color:#ffd60a}.big .roi{white-space:nowrap;margin:0!important;font-size:10.5px}.big .roi em{font-size:12px}
 
 .btnote{color:#d0d0d5;text-shadow:0 1px 4px #000,0 0 10px #000;font-size:13px;text-align:center;margin:16px 0 4px}
@@ -376,10 +376,10 @@ function seasonBox(lbl, sub, all, vip, pend, badge) {   // one box: every play (
     <table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th><th>CLV</th></tr>${row('All plays', [...all, ...vip]).replace('<tr>', '<tr class="tot">')}${[['Free plays', all], ['VIP', vip, 1]].sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(x => row(...x)).join('')}</table>
     <p class="btn2">${pend ? `${pend} pending` : ''}</p></section>`;
 }
-function statBox(lbl, sub, ps, pend) {      // this season, free plays or VIP: units, record, ROI, CLV and the day streak
+function statBox(lbl, ps, pend) {      // half of the This season box, free plays or VIP: units, record, ROI, CLV and the day streak
   const r = rec(ps), c = avgClv(ps);
-  return `<section class="sbox"><div class="part">${lbl}<div class="ssub">${sub}</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}</div>
-    <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>${c == null ? '' : `<div class="kv">CLV <em class="${cls(c)}">${sgn(c, 1)}%</em></div>`}${pend ? `<div class="pd">${pend} pending</div>` : ''}${streak(ps)}</div></section>`;
+  return `<div class="part">${lbl}<div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}</div>
+    <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>${c == null ? '' : `<div class="kv">CLV <em class="${cls(c)}">${sgn(c, 1)}%</em></div>`}${pend ? `<div class="pd">${pend} pending</div>` : ''}${streak(ps)}</div>`;
 }
 const ssnOf = d => +d.slice(0, 4) - (+d.slice(5, 7) < 8 ? 1 : 0), ssnLbl = y => `${y}-${String(y + 1).slice(2)}`;   // season runs Aug 1 -> Jul 31
 function results() {
@@ -399,7 +399,7 @@ function results() {
   return `<section class="cbox"><div class="big">${top.map(([l, c, x]) => `<span class="bl ${c}">${l}</span><b class="${c}">${sgn(x.u)}u</b><span class="roi">ROI <em class="${c}">${sgn(x.roi, 1)}%</em></span>`).join('')}</div>
     <div class="cwrap">${chartSVG(aL, rr.u >= 0, vR.length ? vL : [])}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
-    <div class="two">${statBox('<div class="lbl"><span class="wh">Free plays</span></div>', 'This season', now_(done), pend)}${statBox('<div class="lbl"><span class="gold">VIP</span></div>', 'This season', now_(vd), VL.filter(p => !p.res).length)}</div>
+    <section class="sbox ssn half"><div class="lbl">This season<small>${ssnLbl(cur)}</small></div><div class="hv">${statBox('<div class="lbl"><span class="wh">Free plays</span></div>', now_(done), pend)}${statBox('<div class="lbl"><span class="gold">VIP</span></div>', now_(vd), VL.filter(p => !p.res).length)}</div></section>
     <div class="duo">
       ${seasonBox('All time', '', done, vd, 0)}
     </div>${[...done, ...vd].some(test) ? BTNOTE : ''}`;
