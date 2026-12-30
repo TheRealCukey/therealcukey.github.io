@@ -227,7 +227,7 @@ function status(p) {
 function liveClv(p) {                      // CLV as of the last 15-minute run, the closing CLV once it tips; the arrow is which way it moved since the run before (same as Bet Slip)
   if (p.live == null) return '';
   const d = p.prev == null ? 0 : Math.round(p.live * 1e4) - Math.round(p.prev * 1e4);
-  return `<span class="cv">CLV <b class="${cls(p.live)}">${Math.abs(p.live * 100).toFixed(1)}%</b>${d ? `<i class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'}</i>` : ''}</span>`;
+  return `<span class="cv">CLV <b class="${cls(p.live)}">${sgn(p.live * 100, 1).replace(/^[-+]0\.0$/, '0.0')}%</b>${d ? `<i class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'}</i>` : ''}</span>`;
 }
 function logos(p) {
   const a = p.al || logo(p.sport, p.away), h = p.hl || logo(p.sport, p.home);
