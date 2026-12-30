@@ -107,8 +107,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .old>summary small{color:var(--muted);font-size:12px;font-weight:600;margin-left:-2px}.old>.arc{padding:0 10px 12px;border-top:1px solid var(--line)}.old .day{background:#131316}
 .sbox .spt td,.sbox .spt th{padding:9px 0 9px 6px;font-size:14px}.sbox .spt td:first-child{font-weight:700;padding-left:0}
 .sbox .spt tr td,.sbox .spt tr td:first-child{font-weight:400}.sbox .spt .tot td,.sbox .spt .tot td:first-child{font-weight:800}      /* All plays = both added up */
-.sbox .spt{position:relative}.sbox .spt td{border-top-color:transparent}      /* the only line: one dashed line under All plays, same width and color; drawn across the row so the dashes stay even */
-.sbox .spt .tot+tr td:first-child::before{content:'';position:absolute;left:0;right:0;height:1px;margin-top:-11px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 13px)}
+.sbox .spt tr:not(.tot+tr) td{border-top-color:transparent}      /* the only line in the box: under All plays */
 .meta2{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;line-height:1.6}.meta2 b{color:var(--text)}.meta2 .gold{color:rgba(255,214,10,.68)}
 .stk{position:absolute;top:12px;right:14px;display:flex;align-items:center;gap:3px;font-weight:800;font-size:16px;line-height:1}
 .arc{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden}
