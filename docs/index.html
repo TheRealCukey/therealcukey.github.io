@@ -98,7 +98,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .sbox .pd{color:var(--muted);font-size:13px;margin-top:8px}
 .sbox .spt .vt{display:inline-block;white-space:nowrap;font-size:12px;line-height:17px;letter-spacing:.2px}.sbox .lbl .vt{display:inline-block;line-height:15px;margin:-1px 0;vertical-align:top}
 .sbox .spt td,.sbox .spt th{padding:9px 0 9px 6px;font-size:14px}.sbox .spt td:first-child{font-weight:700;padding-left:0}
-.meta2{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;line-height:1.6}.meta2 b{color:var(--text)}
+.meta2{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;line-height:1.6}.meta2 b{color:var(--text)}.meta2 .gold,.meta2 .buy,#viph{color:#ffd60a}
 .stk{position:absolute;top:12px;right:14px;display:flex;align-items:center;gap:3px;font-weight:800;font-size:16px;line-height:1}
 .arc{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden}
 .arc .day{margin:0;border:0;border-radius:0;background:transparent;border-top:1px solid rgba(255,255,255,.45)}
@@ -378,7 +378,7 @@ function meta() {
   const td = etDay(new Date()), y = +td.slice(0, 4) - (+td.slice(5, 7) < 8 ? 1 : 0);   // season runs Aug 1 -> Jul 31
   const ssn = p => p.res && !p.only && p.date >= y + '-08-01';
   const line = (lbl, ps) => { const t = rec(ps), col = t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
-    return `${lbl} <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`; };
+    return `${lbl} <b${lbl === 'VIP' ? ' class="gold"' : ''}>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`; };
   el.innerHTML = `${line('Season PnL', P.filter(ssn))}<br>${line('VIP', VL.filter(ssn))}<br><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">Purchase VIP</button>'}`;
   const by = document.getElementById('buy'); if (by) by.onclick = () => document.getElementById('vipbox').showModal();
 }
