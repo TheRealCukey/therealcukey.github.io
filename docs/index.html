@@ -440,8 +440,8 @@ function meta() {
   const el = document.getElementById('meta'); if (!el || !P.length) return;
   // same numbers as the All time box on Results: free plays, then VIP
   const done = p => p.res && !p.only;
-  const line = (lbl, ps, b = [0, 0, 0]) => { const x = rec(ps), t = {u: x.u + b[2], txt: `${x.w + b[0]}-${x.l + b[1]}${x.pu ? '-' + x.pu : ''}`}, col = lbl === 'VIP' ? '#ffd60a' : t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
-    return `${lbl === 'VIP' ? '<span class="gold">VIP</span>' : lbl} <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u, 0)}u</b>`; };
+  const line = (lbl, ps, b = [0, 0, 0]) => { const x = rec(ps), t = {u: x.u + b[2]}, col = lbl === 'VIP' ? '#ffd60a' : t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
+    return `${lbl === 'VIP' ? '<span class="gold">VIP</span>' : lbl} <b style="color:${col}">${sgn(t.u, 0)}u</b>`; };
   el.innerHTML = `${line('Free Plays', P.filter(p => done(p) && !p.vip), BASE[0])}<br>${line('VIP', VL.filter(done), BASE[1])}<div class="hl"><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">VIP Access</button>'}</div>`;
   const by = document.getElementById('buy'); if (by) by.onclick = () => { history_(); document.getElementById('vipbox').showModal(); };
 }
