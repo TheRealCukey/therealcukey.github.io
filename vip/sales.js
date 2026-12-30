@@ -1,38 +1,40 @@
-// sales.cukey.workers.dev/whop: phone alert (ntfy) when Whop reports a payment. Cloudflare Worker "sales".
-// Secrets, set in Cloudflare: WHOP_SECRET (the webhook's ws_ secret), NTFY_TOPIC. The buyer's email is left out of the alert on purpose.
+// sales.cukey.workers.dev. /whop: Whop reports a payment, and it's saved in the D1 database "sales". /queue: the phone alert job
+// (SplashMikey pm/both_alerts.py) picks up what's waiting, sends it through ntfy, then clears it with /done. ntfy turns away Cloudflare's shared
+// addresses, so nothing is sent from here. Secrets, set in Cloudflare: WHOP_SECRET (the webhook's ws_ secret), NTFY_TOPIC (proves it's our job asking).
+// The buyer's email is left out on purpose.
 const enc = new TextEncoder();
+const hmac = (secret, use) => crypto.subtle.importKey('raw', enc.encode(secret), {name: 'HMAC', hash: 'SHA-256'}, false, [use]);
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function check(secret, sig, text) { try { return await crypto.subtle.verify('HMAC', await hmac(secret, 'verify'), b64(sig), enc.encode(text)); } catch (e) { return false; } }
 async function signed(req, body, secret) {
-  const id = req.headers.get('webhook-id'), ts = req.headers.get('webhook-timestamp'), sig = req.headers.get('webhook-signature') || '';
+  const id = req.headers.get('webhook-id'), ts = req.headers.get('webhook-timestamp');
   if (!id || !ts || !(Math.abs(Date.now() / 1000 - ts) < 300)) return false;
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret), {name: 'HMAC', hash: 'SHA-256'}, false, ['verify']);
-  for (const s of sig.split(' ')) {
-    if (!s.startsWith('v1,')) continue;
-    try { if (await crypto.subtle.verify('HMAC', key, Uint8Array.from(atob(s.slice(3)), c => c.charCodeAt(0)), enc.encode(id + '.' + ts + '.' + body))) return true; } catch (e) {}
-  }
+  for (const s of (req.headers.get('webhook-signature') || '').split(' ')) if (s.startsWith('v1,') && await check(secret, s.slice(3), id + '.' + ts + '.' + body)) return true;
   return false;
 }
 export default {
-  async fetch(req, env, ctx) {
-    if (new URL(req.url).pathname !== '/whop') return new Response('Not found', {status: 404});
-    const secret = (env.WHOP_SECRET || '').trim(), topic = (env.NTFY_TOPIC || '').trim();
-    if (req.method !== 'POST' && secret && topic) {
-      const t = Date.now(), ok = await fetch('https://ntfy.sh/v1/health', {signal: AbortSignal.timeout(20000)}).then(r => r.ok, () => false);
-      return new Response('Ready | ntfy ' + (ok ? 'answered' : 'did not answer') + ' in ' + (Date.now() - t) + ' ms');
-    }
-    if (req.method !== 'POST') return new Response('Missing: ' + [!secret && 'WHOP_SECRET', !topic && 'NTFY_TOPIC'].filter(Boolean).join(', '));
-    if (!secret || !topic) return new Response('Not set up yet', {status: 503});
+  async fetch(req, env) {
+    const path = new URL(req.url).pathname, secret = (env.WHOP_SECRET || '').trim(), topic = (env.NTFY_TOPIC || '').trim();
+    if (!['/whop', '/queue', '/done'].includes(path)) return new Response('Not found', {status: 404});
+    if (!secret || !topic) return new Response('Missing: ' + [!secret && 'WHOP_SECRET', !topic && 'NTFY_TOPIC'].filter(Boolean).join(', '), {status: 503});
+    if (path === '/whop' && req.method !== 'POST') return new Response('Ready');
+    if (req.method !== 'POST') return new Response('Not found', {status: 404});
     const body = await req.text();
+    if (path !== '/whop') {  // our alert job: signs "path.timestamp.body" with the topic
+      const ts = req.headers.get('x-time') || '';
+      if (!(Math.abs(Date.now() / 1000 - ts) < 300) || !await check(topic, req.headers.get('x-sign') || '', path + '.' + ts + '.' + body)) return new Response('No', {status: 403});
+      if (path === '/queue') return Response.json((await env.DB.prepare('SELECT id, title, message FROM queue ORDER BY at LIMIT 20').all()).results);
+      await env.DB.prepare('DELETE FROM queue WHERE id = ?').bind(JSON.parse(body).id).run();
+      return new Response('Done');
+    }
     if (!await signed(req, body, secret)) return new Response('Bad signature', {status: 401});
     const e = JSON.parse(body), d = e.data || {};
     if (e.type !== 'payment.succeeded') return new Response('Ignored');
     const amt = [d.usd_total, d.total, d.final_amount, d.subtotal].map(x => x && typeof x === 'object' ? x.amount : x).find(x => x != null && x !== '' && !isNaN(x));
     const what = (d.product || d.access_pass || {}).title || 'CukeyVIP', renew = /cycle|renew/.test(d.billing_reason || '');
-    const send = fetch('https://ntfy.sh/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({topic,
-      title: renew ? 'VIP Renewal 💰' : 'New VIP Purchase 💰',
-      message: what + (amt == null ? '' : ' | $' + Number(amt).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})) + (renew ? '' : '\nGet their email in Whop and add it to the VIP list'),
-      click: 'https://whop.com/dashboard', priority: 4})}).then(r => r.ok, () => false);
-    ctx.waitUntil(send);  // Whop only waits 5 seconds: past 4, let ntfy finish on its own and have Whop try again too (a double alert beats a missed one)
-    const ok = await Promise.race([send, new Promise(f => setTimeout(f, 4000, null))]);
-    return ok ? new Response('Sent') : new Response(ok === null ? 'ntfy is slow, still sending' : 'Alert failed', {status: 502});
+    await env.DB.prepare('INSERT OR IGNORE INTO queue (id, title, message, at) VALUES (?, ?, ?, ?)').bind(req.headers.get('webhook-id'),
+      renew ? 'VIP Renewal 💰' : 'New VIP Purchase 💰',
+      what + (amt == null ? '' : ' | $' + Number(amt).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})) + (renew ? '' : '\nGet their email in Whop and add it to the VIP list'), Date.now()).run();
+    return new Response('Saved, alert on its way');
   }
 };
