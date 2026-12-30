@@ -112,11 +112,17 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .btn2{color:var(--muted);font-size:12px;margin:8px 0 0}
 /* Purchase VIP: the link in the header and its pop-up */
 .buy{appearance:none;border:0;background:none;padding:0;margin:0;font:inherit;font-weight:bolder;color:var(--text);cursor:pointer}
-#vipbox{width:min(440px,calc(100vw - 36px));max-height:min(80vh,640px);overflow:auto;margin:auto;padding:20px 18px 22px;background:var(--card);color:var(--text);border:1px solid #2c5e22;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+#vipbox{width:min(440px,calc(100vw - 36px));max-height:86vh;max-height:86dvh;overflow:auto;margin:auto;padding:0 18px 22px;background:var(--card);color:var(--text);border:1px solid #2c5e22;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
 #vipbox::backdrop{background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-#vipbox .vh{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:19px;margin-bottom:12px}
+#vipbox .vh{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:19px;position:sticky;top:0;background:var(--card);padding:16px 0 12px}
 #vipbox .vx{appearance:none;border:0;background:rgba(255,255,255,.09);color:var(--text);width:34px;height:34px;border-radius:50%;font:600 17px/1 inherit;cursor:pointer}
-#vipbox .vb{white-space:pre-line;color:#d4d4d8;font-size:15px;line-height:1.55}
+#vipbox h3{margin:0 0 8px;font-size:17px;font-weight:800;color:#8ee03a}
+#vipbox p{margin:0 0 12px;color:#d4d4d8;font-size:14.5px;line-height:1.5}#vipbox p:last-child{margin:0}
+.vs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 24px}
+.vs div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center}
+.vs b{display:block;font-size:15.5px;font-weight:800;white-space:nowrap}.vs span{color:var(--muted);font-size:11px}
+.vs small{grid-column:1/-1;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:359px){.vs{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -125,7 +131,13 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
 <dialog id="vipbox" aria-labelledby="viph"><div class="vh"><span id="viph">🔒 VIP</span><button class="vx" aria-label="Close" autofocus>✕</button></div>
-<div class="vb">How our plays work: details coming soon.</div></dialog>
+<h3>How We Win</h3>
+<p>Every play we post comes from our models. We bet into early lines, before the market sharpens up, to get the best number we can and maximize our CLV (closing line value).</p>
+<p>CLV is how much better your number is than the line at tip-off. Beating the closing line is the only way to win long term: it means you're making +EV bets, and +EV bets turn into a positive ROI% over time. The better your CLV, the higher your ROI will be in the long run.</p>
+<div class="vs" id="vstats"></div>
+<h3>How VIP Works</h3>
+<p>All of our free plays are always available on the Today's Plays tab. Our VIP plays are a monthly charge, which gives you access to the VIP tab for 30 days.</p>
+<p>There's no guarantee on how many VIP plays you'll get in that time, but we average about 25-30 per month.</p></dialog>
 <script>
 // Regular plays = Bet Slip's +Cukey plays (early.json -> bets, 3u and up) that aren't also +CLV. VIP plays = +CLV (early.json -> both).
 // Season PnL, All Time, the chart and the archives are +Cukey's plays, VIP ones included, all at +Cukey's size. The VIP line, box and tab use
@@ -341,6 +353,11 @@ function archives() {
   }).join('') + '</div>';
 }
 
+function vipStats() {                      // the VIP numbers in the Purchase VIP pop-up: same plays and math as the VIP box on Results, refreshed with it
+  const g = VL.filter(p => p.res), r = rec(g), c = g.map(p => p.clv).filter(x => x != null), clv = c.length ? c.reduce((a, b) => a + b, 0) / c.length * 100 : null;
+  const box = (l, v, x) => `<div><b class="${x == null ? '' : cls(x)}">${v}</b><span>${l}</span></div>`;
+  document.getElementById('vstats').innerHTML = !g.length ? '' : box('VIP Record', r.txt) + box('Units', sgn(r.u) + 'u', r.u) + box('ROI', sgn(r.roi, 1) + '%', r.roi) + (clv == null ? '' : box('CLV', sgn(clv, 1) + '%', clv)) + (g.some(test) ? '<small>Backtest included</small>' : '');
+}
 function meta() {
   const el = document.getElementById('meta'); if (!el || !P.length) return;
   const td = etDay(new Date()), y = +td.slice(0, 4) - (+td.slice(5, 7) < 8 ? 1 : 0);   // season runs Aug 1 -> Jul 31
@@ -358,7 +375,7 @@ function fitLines() {                     // play + units always on one line: th
 window.addEventListener('resize', fitLines);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLines);
 function render() {
-  meta();
+  meta(); vipStats();
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   const m = document.getElementById('main');
   m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : TAB === 'vip' ? vip() : today();
