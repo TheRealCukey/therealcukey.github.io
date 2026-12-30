@@ -7,9 +7,8 @@ const KEEP = ['key', 'sport', 'mkt', 'start', 'side', 'line', 'price', 'units', 
   'away', 'home', 'away_name', 'home_name', 'away_logo', 'home_logo', 'replay'];
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
-async function signedIn(req, env, ctx) {
+async function signedIn(req, env) {  // the signed-in email, or false
   if (!env.AUD) return false;
-  if (ctx.access && [].concat(ctx.access.aud).includes(env.AUD)) return true;
   try {
     const [h, p, s] = (req.headers.get('Cf-Access-Jwt-Assertion') || '').split('.');
     if (!s) return false;
@@ -18,14 +17,18 @@ async function signedIn(req, env, ctx) {
     const jwk = (await (await fetch(TEAM + '/cdn-cgi/access/certs')).json()).keys.find(k => k.kid === head.kid);
     if (!jwk) return false;
     const key = await crypto.subtle.importKey('jwk', jwk, {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['verify']);
-    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64(s), new TextEncoder().encode(h + '.' + p));
+    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64(s), new TextEncoder().encode(h + '.' + p)) && String(body.email || '').trim().toLowerCase();
   } catch (e) { return false; }
 }
 
 export default {
-  async fetch(req, env, ctx) {
+  async fetch(req, env) {
     const none = {'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex'};
-    if (!await signedIn(req, env, ctx)) return new Response('Not signed in', {status: 403, headers: none});
+    const email = await signedIn(req, env);
+    if (!email) return new Response('Not signed in', {status: 403, headers: none});
+    // still a member? (sales.js keeps these tables: "manual" = people Mike added, "members" = Whop buyers)
+    const ok = await env.DB.prepare('SELECT 1 ok FROM manual WHERE email = ?1 UNION SELECT 1 FROM members WHERE email = ?1 AND ok = 1 LIMIT 1').bind(email).first();
+    if (!ok) return new Response('Your VIP membership has ended. Renew it from the Purchase VIP box on therealcukey.github.io.', {status: 403, headers: none});
     const path = new URL(req.url).pathname;
     if (path === '/data.json') {
       const r = await fetch(FEED + '?t=' + Math.floor(Date.now() / 30000));
