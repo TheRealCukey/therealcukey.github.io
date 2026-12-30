@@ -438,16 +438,15 @@ function vipStats() {                      // the all-time VIP numbers in the Pu
   document.getElementById('vstats').innerHTML = !g.length ? '' : `<h4>${w || H.length ? 'All time VIP results' : 'VIP results'}</h4>` + box('Record', r.txt) + box('Units', sgn(r.u, r.u >= 100 ? 1 : 2) + 'u', r.u) + box('ROI', sgn(r.roi, 1) + '%', r.roi) + (clv == null ? '' : box('CLV', sgn(clv, 1) + '%', clv)) +
     (g.some(test) ? '<small>Backtest included</small>' : '');
 }
-// this season's plays in history.json (graded, never change), added up here so the header is right at once: [wins, losses, units]. Free plays, then VIP at VIP size
-const BASE = {2026: [[225, 166, 198.7385001], [6, 3, 10.0022]]};
+// every play in history.json (graded, never change), added up here so the header is right at once: [wins, losses, units]. Free plays, then VIP at VIP size
+const BASE = [[529, 413, 316.5094], [275, 160, 369.372195]];
 function meta() {
   const el = document.getElementById('meta'); if (!el || !P.length) return;
-  // same numbers as the This season box on Results: free plays, then VIP
-  const td = etDay(new Date()), y = +td.slice(0, 4) - (+td.slice(5, 7) < 8 ? 1 : 0);   // season runs Aug 1 -> Jul 31
-  const ssn = p => p.res && !p.only && p.date >= y + '-08-01';
+  // same numbers as the All time box on Results: free plays, then VIP
+  const done = p => p.res && !p.only;
   const line = (lbl, ps, b = [0, 0, 0]) => { const x = rec(ps), t = {u: x.u + b[2], txt: `${x.w + b[0]}-${x.l + b[1]}${x.pu ? '-' + x.pu : ''}`}, col = t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
     return `${lbl === 'VIP' ? '<span class="gold">VIP</span>' : lbl} <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`; };
-  el.innerHTML = `${line('Free Plays', P.filter(p => ssn(p) && !p.vip), (BASE[y] || [])[0])}<br>${line('VIP', VL.filter(ssn), (BASE[y] || [])[1])}<br><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">Purchase VIP</button>'}`;
+  el.innerHTML = `${line('Free Plays', P.filter(p => done(p) && !p.vip), BASE[0])}<br>${line('VIP', VL.filter(done), BASE[1])}<br><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">Purchase VIP</button>'}`;
   const by = document.getElementById('buy'); if (by) by.onclick = () => { history_(); document.getElementById('vipbox').showModal(); };
 }
 function fitLines() {                     // play + units always on one line: the text shrinks until it all fits
@@ -461,7 +460,7 @@ function render() {
   meta(); vipStats();
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   const m = document.getElementById('main');
-  m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : (TAB === 'vip' ? vip() : today()) + (BASE[ssnOf(etDay(new Date()))] ? BTNOTE : '');      // the header on these pages counts the backtest too
+  m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : (TAB === 'vip' ? vip() : today()) + BTNOTE;      // the header on these pages counts the backtest too
   m.querySelectorAll('.rng button').forEach(bt => bt.onclick = () => { RANGE = bt.dataset.r; render(); });
   m.querySelectorAll('details.day').forEach(el => el.ontoggle = () => { const d = el.dataset.d;
     if (!d) SOPEN = el.open; else if (el.open) { AOPEN.add(d); const b = el.querySelector('.db'); if (!b.innerHTML) b.innerHTML = dayBody(BYDAY[d]); } else AOPEN.delete(d);
