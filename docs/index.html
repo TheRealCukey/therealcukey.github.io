@@ -88,7 +88,9 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .rng button{appearance:none;border:0;background:none;color:var(--muted);font-family:inherit;font-size:14px;font-weight:600;padding:6px 10px;border-radius:9px;cursor:pointer}
 .rng button.on{background:#5fd03c;color:#05200a}
 .duo{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
-@media(min-width:560px){.duo{grid-template-columns:1fr 1.4fr}}
+.two{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+.vt{color:#4aa8ff;background:rgba(10,132,255,.2);border-radius:999px;padding:1px 9px;font-weight:800;font-size:11px;letter-spacing:.4px}
+@media(max-width:359px){.two .sbox{padding:12px 11px}.two .sbox .v{font-size:22px}}
 .sbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .sbox .lbl{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
 .sbox .v{font-size:26px;font-weight:800}.sbox .rc{font-size:20px;font-weight:800;margin:2px 0 6px}
@@ -116,7 +118,9 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
 <script>
-// Plays, results and archives are Bet Slip's +Early tab, bet for bet (early.json -> bets, 3u and up), write-ups included (filled in from a template when a play locks).
+// Regular plays = Bet Slip's +Cukey plays (early.json -> bets, 3u and up) that aren't also +CLV. VIP plays = +CLV (early.json -> both), at
+// +CLV's own size. Results, chart and archives count both, each game once. Write-ups are filled in from a template when a play locks.
+// A VIP play stays off the public pages until it's graded; before that it's only on the VIP tab, behind the sign-in.
 // Plays that tipped before the switch (Dec 29, 5 PM) were never up here beforehand, so they carry the Backtest label.
 const LIVE = '2026-12-29T17:00', test = p => p.start < LIVE;
 const BOTH = ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/', 'https://michaelmoshier1-rgb.github.io/bet-slip/'];
@@ -149,17 +153,18 @@ function parse(text) {                       // "NHL 🏒\n\nPlay line\n\nAnalys
 }
 
 async function load() {
-  if (isVip) { try { const r = await fetch(location.origin + '/data.json?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) V = mapPlays((await r.json()).bets); else V = V || false; } catch (e) { V = V || false; } if (TAB === 'vip') render(); }
+  if (isVip) { try { const r = await fetch(location.origin + '/data.json?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) V = mapPlays((await r.json()).bets, true); else V = V || false; } catch (e) { V = V || false; } if (TAB === 'vip') render(); }
   const early = await getJSON('early.json', BOTH);
   if (!early || !early.bets) return;            // keep what's on screen if the feed can't be reached
   UPD = early.updated;
-  P = mapPlays(early.bets);
+  const id = b => b.key.split('|').slice(1).join('|'), clv = ((early.both || {}).bets || []).filter(b => b.result !== 'void'), on = new Set(clv.map(id));
+  P = [...mapPlays(early.bets.filter(b => !on.has(id(b)))), ...mapPlays(clv, true)].sort((a, b) => a.start.localeCompare(b.start));
   render();
 }
-function mapPlays(bets) {
+function mapPlays(bets, vip = false) {
   return bets.filter(b => b.result !== 'void').map(b => { const p = b.post ? parse(b.post) : {};
     return {key: b.key, sport: b.sport, mkt: b.mkt, start: b.start, play: playText(b), an: p.an || valueText(b), away: b.away, home: b.home, al: b.away_logo, hl: b.home_logo, units: b.units,
-            res: ['win', 'loss', 'push'].includes(b.result) ? b.result : null, profit: b.profit, clv: b.clv, known: true, replay: b.replay, date: etDay(b.start)}; });
+            res: ['win', 'loss', 'push'].includes(b.result) ? b.result : null, profit: b.profit, clv: b.clv, known: true, vip, replay: b.replay, date: etDay(b.start)}; });
 }
 const am = x => (x > 0 ? '+' : '') + Math.round(x), num = x => x === 0 ? 'PK' : (x > 0 ? '+' : '') + x;
 function playText(b) {
@@ -188,7 +193,7 @@ function logos(p) {
 
 function today(P0 = P, vip = false) {
   const td = etDay(new Date()), now = Date.now();
-  const list = P0.filter(p => (p.date === td && out(p)) || (vip && !p.res && p.date > td) || (p.known && !p.res && new Date(p.start).getTime() <= now && p.date < td && p.date >= etDay(now - 864e5)));   // today's games (+ late games still live past midnight)
+  const list = P0.filter(p => vip || !p.vip).filter(p => (p.date === td && out(p)) || (vip && !p.res && p.date > td) || (p.known && !p.res && new Date(p.start).getTime() <= now && p.date < td && p.date >= etDay(now - 864e5)));   // today's games (+ late games still live past midnight)
   if (!list.length) return `<div class="ecenter"><div class="empty ebox">${vip ? 'No VIP plays yet today' : 'No plays yet today'}</div></div>`;
   const g = {};
   list.forEach(p => (g[p.sport] = g[p.sport] || []).push(p));
@@ -267,6 +272,16 @@ function streakBadge(n, hot) {          // same flame / snowflake as Bet Slip
     : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2.5L15 4M9 20l3-2.5 3 2.5M4.3 10.3l3.7.7-1.2 3.6M19.7 13.7l-3.7-.7 1.2-3.6M4.3 13.7L8 13l-1.2-3.6M19.7 10.3L16 11l1.2 3.6"/></svg>`;
   return `<div class="stk" style="color:${c}">${ico}<span>${n}</span></div>`;
 }
+function statBox(lbl, done, pend) {       // All time / VIP: units, record, ROI, CLV and the day streak
+  const r = rec(done), clvs = done.map(p => p.clv).filter(x => x != null), clv = clvs.length ? clvs.reduce((a, b) => a + b, 0) / clvs.length * 100 : null;
+  const dd = {}; done.forEach(p => dd[p.date] = (dd[p.date] || 0) + (p.profit || 0));
+  const days = Object.keys(dd).sort().reverse().filter(d => Math.abs(dd[d]) > 0.0001);
+  let n = 0; const up = days.length && dd[days[0]] > 0;
+  for (const d of days) { if ((dd[d] > 0) === up) n++; else break; }
+  return `<section class="sbox" style="position:relative"><div class="lbl">${lbl}</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}</div>
+    <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>${clv == null ? '' : `<div class="kv">CLV <em class="${cls(clv)}">${sgn(clv, 1)}%</em></div>`}
+    ${n >= 2 ? streakBadge(n, up) : ''}${pend ? `<div class="pd">${pend} pending</div>` : ''}${done.some(test) ? '<p class="btn2">Backtest before 5 PM Dec 29</p>' : ''}</section>`;
+}
 function results() {
   const done = P.filter(p => p.res).sort((a, b) => a.start.localeCompare(b.start));
   const pend = P.filter(p => !p.res).length;
@@ -280,7 +295,7 @@ function results() {
   if (rg !== 0) pts[0].t = Math.max(pts[0].t, from);
   const chg = (inR.length ? inR[inR.length - 1].y : base) - base;
   const tdp = done.filter(p => p.date === td), tr = rec(tdp);
-  const clvs = done.map(p => p.clv).filter(x => x != null), clv = clvs.length ? clvs.reduce((a, b) => a + b, 0) / clvs.length * 100 : null;
+  const vd = done.filter(p => p.vip), vp = P.filter(p => p.vip && !p.res).length;
   const bySp = {};
   done.forEach(p => { const k = `${p.sport} ${p.mkt === 'total' ? 'Totals' : 'Spreads'}`; (bySp[k] = bySp[k] || []).push(p); });
   const rr = rec(rg === 0 ? done : done.filter(p => new Date(p.start).getTime() >= from));   // headline follows the selected range
@@ -288,16 +303,8 @@ function results() {
     <div class="chg"><span class="${cls(tr.u)}">${tr.u < 0 ? '▼' : '▲'} ${Math.abs(tr.u).toFixed(2)}u (${tr.txt})</span> Today</div>
     <div class="cwrap">${chartSVG(smoothPts(pts, rg !== 1), chg >= 0, rg === 0)}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
+    <div class="two">${statBox('All time', done, pend)}${vd.length || vp ? statBox('🔒 VIP', vd, vp) : ''}</div>
     <div class="duo">
-      <section class="sbox" style="position:relative"><div class="lbl">All time</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}${r.pu ? '' : ''}</div>
-        <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>
-        ${clv == null ? '' : `<div class="kv">CLV <em class="${cls(clv)}">${sgn(clv, 1)}%</em></div>`}
-        ${(() => { const dd = {}; done.forEach(p => dd[p.date] = (dd[p.date] || 0) + (p.profit || 0));
-          const days = Object.keys(dd).sort().reverse().filter(d => Math.abs(dd[d]) > 0.0001);
-          if (!days.length) return ''; const up = dd[days[0]] > 0; let n = 0;
-          for (const d of days) { if ((dd[d] > 0) === up) n++; else break; }
-          return n >= 2 ? streakBadge(n, up) : ''; })()}
-        ${pend ? `<div class="pd">${pend} pending</div>` : ''}${done.some(test) ? '<p class="btn2">Backtest before 5 PM Dec 29</p>' : ''}</section>
       <section class="sbox"><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
         ${Object.entries(bySp).sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps]) => { const x = rec(ps);
           return `<tr><td>${sp.replace(/^\w+/, s => s.toUpperCase())}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
@@ -307,7 +314,7 @@ function results() {
 function archives() {
   if (!P.length) return '<div class="empty">No write-ups yet.</div>';
   const byDay = {};
-  P.filter(out).forEach(p => (byDay[p.date] = byDay[p.date] || []).push(p));
+  P.filter(p => out(p) && (p.res || !p.vip || isVip)).forEach(p => (byDay[p.date] = byDay[p.date] || []).push(p));
   return '<div class="arc">' + Object.entries(byDay).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ps]) => {
     const g = ps.filter(p => p.res), x = rec(g), sp = {};
     ps.forEach(p => (sp[p.sport] = sp[p.sport] || []).push(p));
@@ -316,7 +323,7 @@ function archives() {
     const right = g.length ? `<span class="${cls(x.u)}">${x.txt}</span><span class="${cls(x.u)}">${sgn(x.u)}u</span>` : '<span style="color:var(--muted)">Pending</span>';
     return `<details class="day" data-d="${d}"${AOPEN.has(d) ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}<span class="dr">${right}</span></summary>
       ${sports.map(([s, l]) => `<div class="spt-h">${s.toUpperCase()}</div>${l.map(p => `<div class="aplay">
-        <div class="meta"><span class="t">${tm(p.start)}</span><span class="r">${!p.res && new Date(p.start) <= new Date() ? status(p) : ''}${logos(p)}</span></div>
+        <div class="meta"><span class="t">${tm(p.start)}</span>${p.vip ? '<span class="vt">VIP</span>' : ''}<span class="r">${!p.res && new Date(p.start) <= new Date() ? status(p) : ''}${logos(p)}</span></div>
         <div class="ptl fit"><p class="pl ${p.res || ''}">${esc(p.play)}</p>${p.res ? `<span class="pu ${cls(p.profit || 0)}">${sgn(p.profit || 0)}u</span>` : `<span class="un">${p.units}u</span>`}</div>
         <p class="an">${esc(p.an)}</p>${test(p) ? '<p class="btn2">Backtest</p>' : ''}</div>`).join('')}`).join('')}</details>`;
   }).join('') + '</div>';
