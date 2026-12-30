@@ -396,9 +396,6 @@ function results() {
   const inR = ps => rg === 0 ? ps : ps.filter(p => new Date(p.start).getTime() >= from);
   const dR = inR(done), vR = inR(vd), [aL, vL] = series(dR, vR).map(smoothPts);
   const rr = rec(dR), vr = rec(vR);     // the headline follows the selected range
-  const bySp = {};
-  done.forEach(p => { const k = `${p.sport} ${p.mkt === 'total' ? 'Totals' : 'Spreads'}`; (bySp[k] = bySp[k] || []).push(p); });
-  const vipSp = [...new Set(vd.map(p => p.sport))].flatMap(sp => ['Totals', 'Spreads'].map(m => [`${sp} VIP ${m}`, vd.filter(p => p.sport === sp && (p.mkt === 'total') === (m === 'Totals')), 1])).filter(x => x[1].length);   // VIP lines at VIP size: they add up to the VIP row
   const cur = ssnOf(td), S = y => ps => ps.filter(p => ssnOf(p.date) === y), now_ = S(cur), old = S(cur - 1);
   const top = [['Free Plays', rr.u < 0 ? 'fn' : 'fp', rr], ['VIP', 'vp', vr]].filter(x => x[2].n || x[1] !== 'vp').sort((a, b) => b[2].u - a[2].u);      // the selected range, most units on top. Free plays go red when they're down (text and line); VIP is always gold
   return `<section class="cbox"><div class="big">${top.map(([l, c, x]) => `<span class="bl ${c}">${l}</span><b class="${c}">${sgn(x.u)}u</b><span class="roi">ROI <em class="${c}">${sgn(x.roi, 1)}%</em></span>`).join('')}</div>
@@ -407,9 +404,6 @@ function results() {
     <div class="two">${statBox('This season', ssnLbl(cur), now_(done), now_(vd), pend, VL.filter(p => !p.res).length, 1)}${statBox('Last season', ssnLbl(cur - 1), old(done), old(vd), pend ? -1 : 0, 0)}</div>
     <div class="duo">
       ${seasonBox('All time', '', done, vd, 0)}
-      <section class="sbox ssn"><div class="lbl">By bet type<small>All time</small></div><table class="spt"><tr><th></th><th>Record</th><th>Units</th><th>ROI</th></tr>
-        ${[...Object.entries(bySp), ...vipSp].sort((a, b) => rec(b[1]).u - rec(a[1]).u).map(([sp, ps, v]) => { const x = rec(ps);
-          return `<tr><td${v ? ' class="gold"' : ''}>${sp.replace(/^\w+/, s => s.toUpperCase())}</td><td>${x.txt}</td><td class="${cls(x.u)}">${sgn(x.u, 1)}</td><td class="${cls(x.roi)}">${sgn(x.roi, 1)}%</td></tr>`; }).join('')}</table></section>
     </div>${[...done, ...vd].some(test) ? BTNOTE : ''}`;
 }
 
