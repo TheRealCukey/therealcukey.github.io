@@ -127,7 +127,8 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .vs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 24px}
 .vs div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center}
 .vs b{display:block;font-size:15.5px;font-weight:800;white-space:nowrap}.vs span{color:var(--muted);font-size:11px}
-.vs small{grid-column:1/-1;color:var(--muted);font-size:12px;text-align:center}
+.vs h4{grid-column:1/-1;margin:0 0 2px;text-align:center;font-size:14px;font-weight:700;color:#fff}
+.vs small{grid-column:1/-1;line-height:1.45;color:var(--muted);font-size:12px;text-align:center}
 .gap{margin-top:24px!important}
 #vipbox p.em:last-child{margin:14px 0 0;font-size:13px;color:var(--muted);text-align:center}
 .pr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pr div,.pr a{display:block;color:inherit;text-decoration:none;background:rgba(142,224,58,.08);border:1px solid #2c5e22;border-radius:14px;padding:14px 8px;text-align:center}
@@ -170,7 +171,7 @@ const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', nca
 const VIP_URL = 'https://vip.cukey.workers.dev/', isVip = !!window.VIP;
 let TAB = 'today', P = [], UPD = null, V = null, VL = [];
 // The backtest behind Results and Archives: plays today's rules would have taken before the tracked record starts on Dec 8, last season's included.
-// Every one is labelled Backtest. The header, the pop-up and the plays tabs never read it. H = the plays, HV = the VIP ones at VIP size, null until loaded
+// Every one is labelled Backtest. The header and the plays tabs never read it. H = the plays, HV = the VIP ones at VIP size, null until loaded
 let H = null, HV = null, HWAIT = false;
 async function history_() {
   if (HWAIT) return; HWAIT = true;
@@ -180,6 +181,7 @@ async function history_() {
   const lg = i => i && `https://a.espncdn.com/i/teamlogos/ncaa/500/${i}.png`, B = ((X || {}).bets || []).map(b => ({...b, away_logo: lg(b.al), home_logo: lg(b.hl)}));
   H = mapPlays(B).map((p, k) => ({...p, vip: B[k].vu != null}));
   HV = mapPlays(B.filter(b => b.vu != null).map(b => ({...b, units: b.vu, profit: b.profit / b.units * b.vu})), true);
+  vipStats();
   if (TAB === 'res' || TAB === 'arc') render();
 }
 const AOPEN = new Set();
@@ -412,10 +414,11 @@ function archives() {
   return `<div class="arc">${now_.map(day).join('')}</div>${old.length ? `<details class="day old"${SOPEN ? ' open' : ''}><summary><span class="chev">▶</span>Last season<small>${ssnLbl(cur - 1)}</small><span class="dr">${right(old.flatMap(d => BYDAY[d]).filter(p => p.res))}</span></summary><div class="arc">${old.map(day).join('')}</div></details>` : ''}`;
 }
 
-function vipStats() {                      // the VIP numbers in the Purchase VIP pop-up: same plays and math as the VIP box on Results, refreshed with it
-  const g = VL.filter(p => p.res), r = rec(g), c = g.map(p => p.clv).filter(x => x != null), clv = c.length ? c.reduce((a, b) => a + b, 0) / c.length * 100 : null;
-  const box = (l, v, x) => `<div><b class="${x == null ? '' : cls(x)}">${v}</b><span>${l}</span></div>`;
-  document.getElementById('vstats').innerHTML = !g.length ? '' : box('VIP Record', r.txt) + box('Units', sgn(r.u) + 'u', r.u) + box('ROI', sgn(r.roi, 1) + '%', r.roi) + (clv == null ? '' : box('CLV', sgn(clv, 1) + '%', clv)) + (g.some(test) ? '<small>Backtest included</small>' : '');
+function vipStats() {                      // the all-time VIP numbers in the Purchase VIP pop-up: last season, this season and every result since, the same as the All time VIP row on Results
+  const g = [...(HV || []), ...VL.filter(p => p.res)], r = rec(g), clv = avgClv(g), w = H === null;      // w: the older plays are still loading
+  const box = (l, v, x) => `<div><b class="${w || x == null ? '' : cls(x)}">${w ? '—' : v}</b><span>${l}</span></div>`;
+  document.getElementById('vstats').innerHTML = !g.length ? '' : `<h4>${w || H.length ? 'All time VIP results' : 'VIP results'}</h4>` + box('Record', r.txt) + box('Units', sgn(r.u, r.u >= 100 ? 1 : 2) + 'u', r.u) + box('ROI', sgn(r.roi, 1) + '%', r.roi) + (clv == null ? '' : box('CLV', sgn(clv, 1) + '%', clv)) +
+    (g.some(test) ? `<small>${w || H.length ? 'Last season and this season<br>' : ''}Backtest through Dec 29, 2026</small>` : '');
 }
 function meta() {
   const el = document.getElementById('meta'); if (!el || !P.length) return;
@@ -424,7 +427,7 @@ function meta() {
   const line = (lbl, ps) => { const t = rec(ps), col = t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
     return `${lbl === 'VIP' ? '<span class="gold">VIP</span>' : lbl} <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`; };
   el.innerHTML = `${line('Season PnL', P.filter(ssn))}<br>${line('VIP', VL.filter(ssn))}<br><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">Purchase VIP</button>'}`;
-  const by = document.getElementById('buy'); if (by) by.onclick = () => document.getElementById('vipbox').showModal();
+  const by = document.getElementById('buy'); if (by) by.onclick = () => { history_(); document.getElementById('vipbox').showModal(); };
 }
 function fitLines() {                     // play + units always on one line: the text shrinks until it all fits
   document.querySelectorAll('.fit').forEach(el => { if (!el.clientWidth) return; el.style.fontSize = '';
