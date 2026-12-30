@@ -282,9 +282,13 @@ const cls = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
 
 let RANGE = 'ALL';
 const RANGES = [['1D', 1], ['1W', 7], ['1M', 30], ['3M', 91], ['YTD', 'ytd'], ['ALL', 0]];
-function series(done) {
-  let cum = 0;
-  return done.map(p => ({t: new Date(p.start).getTime(), y: (cum += p.profit || 0)}));
+const tail = p => p.key.split('|').slice(1).join('|');
+function series(done, vip) {              // one step per play, however far apart they were: t = the play's number. The VIP line moves on the plays that were VIP
+  const at = new Map(done.map((p, k) => [tail(p), k + 1])), add = Array(done.length + 1).fill(0);
+  vip.forEach(p => { let k = at.get(tail(p)); if (k == null) { k = done.findIndex(q => q.start > p.start); if (k < 0) k = done.length; } add[k] += p.profit || 0; });
+  let a = 0, v = 0; const A = [{t: 0, y: 0}], V = [{t: 0, y: add[0]}]; v = add[0];
+  done.forEach((p, k) => { A.push({t: k + 1, y: (a += p.profit || 0)}); V.push({t: k + 1, y: (v += add[k + 1])}); });
+  return [A, V];
 }
 function smoothPath(P) {             // monotone cubic (Fritsch–Carlson): smooth, no overshoot
   const n = P.length; if (n < 3) return P.map((p, k) => `${k ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
@@ -300,26 +304,18 @@ function smoothPath(P) {             // monotone cubic (Fritsch–Carlson): smoo
     s += `C${(P[k][0] + dx).toFixed(1)},${(P[k][1] + m[k] * dx).toFixed(1)} ${(P[k + 1][0] - dx).toFixed(1)},${(P[k + 1][1] - m[k + 1] * dx).toFixed(1)} ${P[k + 1][0].toFixed(1)},${P[k + 1][1].toFixed(1)}`; }
   return s;
 }
-function smoothPts(pts, daily) {        // bucket by day, then a centered moving average; endpoints stay exact
-  let q = pts;
-  if (daily) { const by = new Map(); pts.forEach(p => by.set(etDay(p.t), p)); q = [pts[0], ...[...by.values()].filter(p => p !== pts[0])]; }
-  if (q.length < 5) return q;
-  const w = Math.max(1, Math.round(q.length / 12));
-  return q.map((p, k) => { if (k === 0 || k === q.length - 1) return p;
-    const r = Math.min(w, k, q.length - 1 - k), sl = q.slice(k - r, k + r + 1);
-    return {t: p.t, y: sl.reduce((a, b) => a + b.y, 0) / sl.length}; });
+function smoothPts(q) {                  // a light centered moving average, thinned to what the chart can show; the endpoints stay exact
+  const n = q.length; if (n < 8) return q;
+  const w = Math.max(1, Math.round(n / 30)), step = Math.ceil(n / 150);
+  return q.map((p, k) => { const r = Math.min(w, k, n - 1 - k), sl = q.slice(k - r, k + r + 1); return {t: p.t, y: sl.reduce((a, b) => a + b.y, 0) / sl.length}; })
+    .filter((p, k) => k % step === 0 || k === n - 1);
 }
 function chartSVG(pts, up, vip) {         // all plays, with the VIP plays as a gold line; both start the range at 0
   const W = 600, H = 220, pad = 6;
-  if (pts.length < 2) pts = pts.length ? [{t: pts[0].t - 1, y: pts[0].y}, pts[0]] : [{t: 0, y: 0}, {t: 1, y: 0}];
-  if (vip.length < 2) vip = [];
-  const all = [...pts, ...vip], t0 = Math.min(...all.map(p => p.t)), t1 = Math.max(...all.map(p => p.t));
-  if (vip.length && vip[vip.length - 1].t < t1) vip = [...vip, {t: t1, y: vip[vip.length - 1].y}];
-  const ts = [...new Set(all.map(p => p.t).concat(t1))].sort((a, b) => a - b), at = new Map([[ts[0], 0]]);      // long breaks (the off-season) are drawn as 4 days
-  for (let k = 1; k < ts.length; k++) { const g = ts[k] - ts[k - 1]; at.set(ts[k], at.get(ts[k - 1]) + (g > 20 * 864e5 ? 4 * 864e5 : g)); }
-  const len = at.get(t1) || 1;
+  if (pts.length < 2) pts = [{t: 0, y: 0}, {t: 1, y: 0}];
+  const all = [...pts, ...vip], t1 = pts[pts.length - 1].t;
   const ys = all.map(p => p.y), lo = Math.min(...ys, 0), hi = Math.max(...ys, 0), span = (hi - lo) || 1;
-  const X = t => pad + (W - 2 * pad) * (t1 === t0 ? 1 : at.get(t) / len);
+  const X = t => pad + (W - 2 * pad) * t / t1;
   const Y = y => pad + 10 + (H - 2 * pad - 30) * (1 - (y - lo) / span);
   const path = q => smoothPath(q.map(p => [X(p.t), Y(p.y)])), line = path(pts);
   const c = up ? '#5fd03c' : '#ff453a', last = pts[pts.length - 1], g = '#ffd60a', vl = vip[vip.length - 1];
@@ -366,8 +362,7 @@ function results() {
   const rg = RANGES.find(x => x[0] === RANGE)[1];
   const from = rg === 0 ? -Infinity : rg === 'ytd' ? new Date(new Date().getFullYear() + '-01-01T00:00-05:00').getTime() : now - rg * 864e5;
   const inR = ps => rg === 0 ? ps : ps.filter(p => new Date(p.start).getTime() >= from);
-  const dR = inR(done), vR = inR(vd), t0 = rg === 0 ? new Date(done[0].start).getTime() - 864e5 : from;
-  const pts = ps => smoothPts([{t: t0, y: 0}, ...series(ps)], rg !== 1);
+  const dR = inR(done), vR = inR(vd), [aL, vL] = series(dR, vR).map(smoothPts);
   const tr = rec(done.filter(p => p.date === td)), rr = rec(dR), vr = rec(vR);     // the headline follows the selected range
   const bySp = {};
   done.forEach(p => { const k = `${p.sport} ${p.mkt === 'total' ? 'Totals' : 'Spreads'}`; (bySp[k] = bySp[k] || []).push(p); });
@@ -375,7 +370,7 @@ function results() {
   const cur = ssnOf(td), S = y => ps => ps.filter(p => ssnOf(p.date) === y), now_ = S(cur), old = S(cur - 1);
   return `<section class="cbox"><div class="big"><b>${sgn(rr.u)}u</b><span class="roi">ROI <em class="${cls(rr.roi)}">${sgn(rr.roi, 1)}%</em></span></div>
     <div class="chg"><span class="${cls(tr.u)}">${tr.u < 0 ? '▼' : '▲'} ${Math.abs(tr.u).toFixed(2)}u (${tr.txt})</span> Today</div>
-    <div class="cwrap">${chartSVG(pts(dR), rr.u >= 0, vR.length ? pts(vR) : [])}</div>
+    <div class="cwrap">${chartSVG(aL, rr.u >= 0, vR.length ? vL : [])}</div>
     <div class="leg"><span><i style="background:${rr.u >= 0 ? '#5fd03c' : '#ff453a'}"></i>All plays</span>${vR.length ? `<span><i style="background:#ffd60a"></i>VIP <b class="${cls(vr.u)}">${sgn(vr.u, 1)}u</b></span>` : ''}${dR.some(test) ? '<span class="bn">Backtest included</span>' : ''}</div>
     <div class="rng">${RANGES.map(([k]) => `<button data-r="${k}" class="${k === RANGE ? 'on' : ''}">${k}</button>`).join('')}</div></section>
     <div class="duo">
