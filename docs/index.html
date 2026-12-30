@@ -182,7 +182,7 @@ let H = null, HV = null, HWAIT = false;
 async function history_() {
   if (HWAIT) return; HWAIT = true;
   let X = null;
-  for (const u of ['https://therealcukey.github.io/history.json?v=1', 'https://raw.githubusercontent.com/TheRealCukey/therealcukey.github.io/main/docs/history.json'])
+  for (const u of ['https://therealcukey.github.io/history.json?v=2', 'https://raw.githubusercontent.com/TheRealCukey/therealcukey.github.io/main/docs/history.json'])
     if (!X) try { const r = await fetch(u); if (r.ok) X = await r.json(); } catch (e) {}
   const lg = i => i && `https://a.espncdn.com/i/teamlogos/ncaa/500/${i}.png`, B = ((X || {}).bets || []).map(b => ({...b, away_logo: lg(b.al), home_logo: lg(b.hl)}));
   H = mapPlays(B).map((p, k) => ({...p, vip: B[k].vu != null}));
@@ -441,7 +441,7 @@ function vipStats() {                      // the all-time VIP numbers in the VI
     (g.some(test) ? '<small>Backtest included</small>' : '');
 }
 // every play in history.json (graded, never change), added up here so the header is right at once: [wins, losses, units]. Free plays, then VIP at VIP size
-const BASE = [[529, 413, 316.5094], [275, 160, 369.372195]];
+const BASE = [[291, 216, 212.3331], [275, 160, 369.372195]];
 function meta() {
   const el = document.getElementById('meta'); if (!el || !P.length) return;
   // same numbers as the All time box on Results: free plays, then VIP
