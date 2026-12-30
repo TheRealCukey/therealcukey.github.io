@@ -165,7 +165,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 // A VIP play stays off the public pages until it's graded; before that it's only on the VIP tab, behind the sign-in.
 // Plays that tipped before the switch (Dec 29, 5 PM) were never up here beforehand: they are the backtest BTNOTE tells about.
 const LIVE = '2026-12-29T17:00', test = p => p.start < LIVE;
-const BTNOTE = '<p class="btnote">Backtest is included. Last season is all backtest.</p>';      // the one disclaimer on Results (bottom) and Archives (top), in place of a label on every box and play
+const BTNOTE = '<p class="btnote">Backtest is included. Last season is all backtest.</p>';      // the one disclaimer at the bottom of Results and Archives, in place of a label on every box and play
 const BOTH = ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/', 'https://michaelmoshier1-rgb.github.io/bet-slip/'];
 const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
 // VIP: the plays both models lock (Bet Slip's +CLV). They're never loaded here. The tab opens VIP_URL, where Cloudflare asks for an
@@ -428,7 +428,7 @@ function archives() {
   const day = d => { const ps = BYDAY[d], g0 = ps.filter(p => p.res), g1 = g0.filter(p => !p.only), on = AOPEN.has(d);      // a day with only VIP-only plays shows their record
     return `<details class="day" data-d="${d}"${on ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}<span class="dr">${right(g1.length ? g1 : g0)}</span></summary><div class="db">${on ? dayBody(ps) : ''}</div></details>`; };
   const days = Object.keys(BYDAY).sort().reverse(), cur = ssnOf(etDay(new Date())), now_ = days.filter(d => ssnOf(d) === cur), old = days.filter(d => ssnOf(d) < cur);
-  return `${A.some(test) ? BTNOTE : ''}<div class="arc">${now_.map(day).join('')}</div>${old.length ? `<details class="day old"${SOPEN ? ' open' : ''}><summary><span class="chev">▶</span>Last season<small>${ssnLbl(cur - 1)}</small><span class="dr">${right(old.flatMap(d => BYDAY[d]).filter(p => p.res))}</span></summary><div class="arc">${old.map(day).join('')}</div></details>` : ''}`;
+  return `<div class="arc">${now_.map(day).join('')}</div>${old.length ? `<details class="day old"${SOPEN ? ' open' : ''}><summary><span class="chev">▶</span>Last season<small>${ssnLbl(cur - 1)}</small><span class="dr">${right(old.flatMap(d => BYDAY[d]).filter(p => p.res))}</span></summary><div class="arc">${old.map(day).join('')}</div></details>` : ''}${A.some(test) ? BTNOTE : ''}`;
 }
 
 function vipStats() {                      // the all-time VIP numbers in the Purchase VIP pop-up: last season, this season and every result since, the same as the All time VIP row on Results
