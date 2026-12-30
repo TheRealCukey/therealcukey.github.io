@@ -1,0 +1,44 @@
+// vip.cukey.workers.dev: Cukey_'s VIP page (Cloudflare Worker "vip").
+// Cloudflare Access sits in front: only emails on the VIP list get in, with a one-time code. This checks the sign-in again and fails closed.
+const TEAM = 'https://cukey.cloudflareaccess.com';
+const PAGE = 'https://raw.githubusercontent.com/TheRealCukey/therealcukey.github.io/main/docs/index.html';
+const FEED = 'https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/early.json';
+const KEEP = ['key', 'sport', 'mkt', 'start', 'side', 'line', 'price', 'units', 'result', 'profit', 'clv', 'close', 'close_final', 'our_line', 'post',
+  'away', 'home', 'away_name', 'home_name', 'away_logo', 'home_logo', 'replay'];
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+async function signedIn(req, env, ctx) {
+  if (!env.AUD) return false;
+  if (ctx.access && [].concat(ctx.access.aud).includes(env.AUD)) return true;
+  try {
+    const [h, p, s] = (req.headers.get('Cf-Access-Jwt-Assertion') || '').split('.');
+    if (!s) return false;
+    const head = JSON.parse(new TextDecoder().decode(b64(h))), body = JSON.parse(new TextDecoder().decode(b64(p)));
+    if (head.alg !== 'RS256' || body.iss !== TEAM || ![].concat(body.aud).includes(env.AUD) || !(body.exp > Date.now() / 1000)) return false;
+    const jwk = (await (await fetch(TEAM + '/cdn-cgi/access/certs')).json()).keys.find(k => k.kid === head.kid);
+    if (!jwk) return false;
+    const key = await crypto.subtle.importKey('jwk', jwk, {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['verify']);
+    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64(s), new TextEncoder().encode(h + '.' + p));
+  } catch (e) { return false; }
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const none = {'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex'};
+    if (!await signedIn(req, env, ctx)) return new Response('Not signed in', {status: 403, headers: none});
+    const path = new URL(req.url).pathname;
+    if (path === '/data.json') {
+      const r = await fetch(FEED + '?t=' + Math.floor(Date.now() / 30000));
+      if (!r.ok) return new Response('Feed unavailable', {status: 502, headers: none});
+      const X = await r.json(), from = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+      const bets = ((X.both || {}).bets || []).filter(b => b.start.slice(0, 10) >= from).map(b => Object.fromEntries(KEEP.filter(k => k in b).map(k => [k, b[k]])));
+      return Response.json({updated: X.updated, bets}, {headers: none});
+    }
+    if (path !== '/') return new Response('Not found', {status: 404, headers: none});
+    const r = await fetch(PAGE + '?t=' + Math.floor(Date.now() / 60000));
+    if (!r.ok) return new Response('Page unavailable, try again in a minute', {status: 502, headers: none});
+    const html = (await r.text()).replace('<head>', '<head>\n<script>window.VIP = true</script>')
+      .replace(/(src="|href="|url\()(?=[\w-]+\.(?:png|svg|jpg))/g, '$1https://therealcukey.github.io/');
+    return new Response(html, {headers: {...none, 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY'}});
+  }
+};

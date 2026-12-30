@@ -14,7 +14,8 @@
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:680px;margin:0 auto;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 0}
-nav{display:grid;grid-template-columns:repeat(3,1fr)}
+nav{display:flex;justify-content:space-between}
+@media(max-width:359px){nav button{font-size:12.5px!important}}
 nav button{appearance:none;background:none;border:0;color:var(--muted);font-family:inherit;font-weight:700;font-size:14px;white-space:nowrap;padding:12px 0 24px;position:relative;cursor:pointer}
 nav button::after{content:'';position:absolute;left:50%;bottom:6px;width:64px;height:16px;transform:translateX(-50%);background:url(cuke.svg?v=2) center/contain no-repeat;opacity:0;transition:opacity .15s}
 nav button.on::after{opacity:1}
@@ -111,7 +112,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 </head>
 <body>
 <div class="wrap">
-  <header><div class="top"><img class="logo" src="logo.png?v=1" alt=""><div class="meta2" id="meta"></div></div><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="res">Results</button><button data-t="arc">Archives</button></nav></header>
+  <header><div class="top"><img class="logo" src="logo.png?v=1" alt=""><div class="meta2" id="meta"></div></div><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="res">Results</button><button data-t="arc">Archives</button><button data-t="vip">🔒 VIP</button></nav></header>
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
 <script>
@@ -120,9 +121,13 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 const LIVE = '2026-12-29T17:00', test = p => p.start < LIVE;
 const BOTH = ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/', 'https://michaelmoshier1-rgb.github.io/bet-slip/'];
 const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
-let TAB = 'today', P = [], UPD = null;
+// VIP: the plays both models lock (Bet Slip's +CLV). They're never loaded here. The tab opens VIP_URL, where Cloudflare asks for an
+// email and a one-time code first. That Worker (vip/worker.js) serves this same page with window.VIP set, plus the plays at /data.json.
+const VIP_URL = 'https://vip.cukey.workers.dev/', isVip = !!window.VIP;
+let TAB = 'today', P = [], UPD = null, V = null;
 const AOPEN = new Set();
 try { TAB = localStorage.getItem('ck_tab') || 'today'; } catch (e) {}
+if (isVip) TAB = 'vip'; else if (TAB === 'vip') TAB = 'today';
 
 async function getJSON(name, src) {
   for (const base of src) {
@@ -144,13 +149,17 @@ function parse(text) {                       // "NHL 🏒\n\nPlay line\n\nAnalys
 }
 
 async function load() {
+  if (isVip) { try { const r = await fetch(location.origin + '/data.json?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) V = mapPlays((await r.json()).bets); else V = V || false; } catch (e) { V = V || false; } if (TAB === 'vip') render(); }
   const early = await getJSON('early.json', BOTH);
   if (!early || !early.bets) return;            // keep what's on screen if the feed can't be reached
   UPD = early.updated;
-  P = early.bets.filter(b => b.result !== 'void').map(b => { const p = b.post ? parse(b.post) : {};
+  P = mapPlays(early.bets);
+  render();
+}
+function mapPlays(bets) {
+  return bets.filter(b => b.result !== 'void').map(b => { const p = b.post ? parse(b.post) : {};
     return {key: b.key, sport: b.sport, mkt: b.mkt, start: b.start, play: playText(b), an: p.an || valueText(b), away: b.away, home: b.home, al: b.away_logo, hl: b.home_logo, units: b.units,
             res: ['win', 'loss', 'push'].includes(b.result) ? b.result : null, profit: b.profit, clv: b.clv, known: true, replay: b.replay, date: etDay(b.start)}; });
-  render();
 }
 const am = x => (x > 0 ? '+' : '') + Math.round(x), num = x => x === 0 ? 'PK' : (x > 0 ? '+' : '') + x;
 function playText(b) {
@@ -177,10 +186,10 @@ function logos(p) {
   return `<div class="logos">${img(a, p.away)}<span>@</span>${img(h, p.home)}</div>`;
 }
 
-function today() {
+function today(P0 = P, vip = false) {
   const td = etDay(new Date()), now = Date.now();
-  const list = P.filter(p => (p.date === td && out(p)) || (p.known && !p.res && new Date(p.start).getTime() <= now && p.date < td && p.date >= etDay(now - 864e5)));   // today's games (+ late games still live past midnight)
-  if (!list.length) return '<div class="ecenter"><div class="empty ebox">No plays yet today</div></div>';
+  const list = P0.filter(p => (p.date === td && out(p)) || (vip && !p.res && p.date > td) || (p.known && !p.res && new Date(p.start).getTime() <= now && p.date < td && p.date >= etDay(now - 864e5)));   // today's games (+ late games still live past midnight)
+  if (!list.length) return `<div class="ecenter"><div class="empty ebox">${vip ? 'No VIP plays yet today' : 'No plays yet today'}</div></div>`;
   const g = {};
   list.forEach(p => (g[p.sport] = g[p.sport] || []).push(p));
   const boxes = Object.entries(g).map(([sp, ps]) => [sp, ps.sort((a, b) => a.start.localeCompare(b.start))])
@@ -189,6 +198,12 @@ function today() {
     boxes.map(([sp, ps]) => `<section class="box"><div class="bh"><span>${sp.toUpperCase()}</span><small>${ps.length} play${ps.length > 1 ? 's' : ''}</small></div>
       ${ps.map(p => `<div class="play"><div class="meta"><span class="t">${p.date !== td ? dayLbl(p.start) + ' · ' : ''}${tm(p.start)}</span><span class="r">${status(p)}${logos(p)}</span></div>
         <p class="pl fit"><span>${esc(p.play)}</span><span class="un">${p.units}u</span></p><p class="an">${esc(p.an)}</p>${test(p) ? '<p class="btn2">Backtest</p>' : ''}</div>`).join('')}</section>`).join('');
+}
+
+function vip() {                          // VIP plays show the moment they lock, tomorrow's games included
+  if (V === null) return '<div class="empty">Loading…</div>';
+  if (V === false) return `<div class="ecenter"><div class="empty ebox"><a href="${VIP_URL}" style="color:#8ee03a">Couldn’t load the VIP plays. Tap to sign in again.</a></div></div>`;
+  return today(V, true);
 }
 
 function rec(ps) {
@@ -325,12 +340,13 @@ function render() {
   meta();
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   const m = document.getElementById('main');
-  m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : today();
+  m.innerHTML = TAB === 'res' ? results() : TAB === 'arc' ? archives() : TAB === 'vip' ? vip() : today();
   m.querySelectorAll('.rng button').forEach(bt => bt.onclick = () => { RANGE = bt.dataset.r; render(); });
   m.querySelectorAll('details.day').forEach(el => el.ontoggle = () => { el.open ? AOPEN.add(el.dataset.d) : AOPEN.delete(el.dataset.d); fitLines(); });
   fitLines();
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
+  if (b.dataset.t === 'vip' && !isVip) { location.href = VIP_URL; return; }
   TAB = b.dataset.t; try { localStorage.setItem('ck_tab', TAB); } catch (e) {} render(); window.scrollTo(0, 0);
 });
 render(); load();
