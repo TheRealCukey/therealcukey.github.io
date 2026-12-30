@@ -110,6 +110,13 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .bt{color:var(--muted);font-weight:600;font-size:12px;margin-left:2px}
 .an{white-space:pre-line}
 .btn2{color:var(--muted);font-size:12px;margin:8px 0 0}
+/* Purchase VIP: the link in the header and its pop-up */
+.buy{appearance:none;border:0;background:none;padding:0;margin:0;font:inherit;font-weight:700;color:#4aa8ff;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#vipbox{width:min(440px,calc(100vw - 36px));max-height:min(80vh,640px);overflow:auto;margin:auto;padding:20px 18px 22px;background:var(--card);color:var(--text);border:1px solid #2c5e22;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+#vipbox::backdrop{background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#vipbox .vh{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:19px;margin-bottom:12px}
+#vipbox .vx{appearance:none;border:0;background:rgba(255,255,255,.09);color:var(--text);width:34px;height:34px;border-radius:50%;font:600 17px/1 inherit;cursor:pointer}
+#vipbox .vb{white-space:pre-line;color:#d4d4d8;font-size:15px;line-height:1.55}
 </style>
 </head>
 <body>
@@ -117,6 +124,8 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
   <header><div class="top"><img class="logo" src="logo.png?v=1" alt=""><div class="meta2" id="meta"></div></div><nav id="nav"><button data-t="today">Today's Plays</button><button data-t="vip">🔒 VIP</button><button data-t="res">Results</button><button data-t="arc">Archives</button></nav></header>
   <main id="main"><div class="empty">Loading…</div></main>
 </div>
+<dialog id="vipbox" aria-labelledby="viph"><div class="vh"><span id="viph">🔒 VIP</span><button class="vx" aria-label="Close" autofocus>✕</button></div>
+<div class="vb">How our plays work: details coming soon.</div></dialog>
 <script>
 // Regular plays = Bet Slip's +Cukey plays (early.json -> bets, 3u and up) that aren't also +CLV. VIP plays = +CLV (early.json -> both).
 // Season PnL, All Time, the chart and the archives are +Cukey's plays, VIP ones included, all at +Cukey's size. The VIP line, box and tab use
@@ -338,7 +347,8 @@ function meta() {
   const ssn = p => p.res && !p.only && p.date >= y + '-08-01';
   const line = (lbl, ps) => { const t = rec(ps), col = t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
     return `${lbl} <b>${t.txt}</b> <b style="color:${col}">${sgn(t.u)}u</b>`; };
-  el.innerHTML = `${UPD ? `Updated <b>${new Date(UPD).toLocaleTimeString('en-US', {timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit'})}</b><br>` : ''}${line('Season PnL', P.filter(ssn))}<br>${line('VIP', VL.filter(ssn))}`;
+  el.innerHTML = `${line('Season PnL', P.filter(ssn))}<br>${line('VIP', VL.filter(ssn))}${isVip ? '' : '<br><button class="buy" id="buy">Purchase VIP</button>'}`;
+  const by = document.getElementById('buy'); if (by) by.onclick = () => document.getElementById('vipbox').showModal();
 }
 function fitLines() {                     // play + units always on one line: the text shrinks until it all fits
   document.querySelectorAll('.fit').forEach(el => { if (!el.clientWidth) return; el.style.fontSize = '';
@@ -360,6 +370,7 @@ document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
   if (b.dataset.t === 'vip' && !isVip) { location.href = VIP_URL; return; }
   TAB = b.dataset.t; try { localStorage.setItem('ck_tab', TAB); } catch (e) {} render(); window.scrollTo(0, 0);
 });
+{ const d = document.getElementById('vipbox'); d.querySelector('.vx').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; }   // the X, or a tap outside, closes it
 render(); load();
 setInterval(load, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
