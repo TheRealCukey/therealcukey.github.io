@@ -280,7 +280,7 @@ function statBox(lbl, done, pend) {       // All time / VIP: units, record, ROI,
   for (const d of days) { if ((dd[d] > 0) === up) n++; else break; }
   return `<section class="sbox" style="position:relative"><div class="lbl">${lbl}</div><div class="v ${cls(r.u)}">${sgn(r.u)}u</div><div class="rc">${r.txt}</div>
     <div class="kv">ROI <em class="${cls(r.roi)}">${sgn(r.roi, 1)}%</em></div>${clv == null ? '' : `<div class="kv">CLV <em class="${cls(clv)}">${sgn(clv, 1)}%</em></div>`}
-    ${n >= 2 ? streakBadge(n, up) : ''}${pend ? `<div class="pd">${pend} pending</div>` : ''}${done.some(test) ? '<p class="btn2">Backtest before 5 PM Dec 29</p>' : ''}</section>`;
+    ${n >= 2 ? streakBadge(n, up) : ''}${pend ? `<div class="pd">${pend} pending</div>` : ''}${done.some(test) ? '<p class="btn2">Backtest included</p>' : ''}</section>`;
 }
 function results() {
   const done = P.filter(p => p.res).sort((a, b) => a.start.localeCompare(b.start));
