@@ -316,15 +316,11 @@ function smoothPath(P) {
     s += `C${(P[k][0] + dx).toFixed(1)},${(P[k][1] + m[k] * dx).toFixed(1)} ${(P[k + 1][0] - dx).toFixed(1)},${(P[k + 1][1] - m[k + 1] * dx).toFixed(1)} ${P[k + 1][0].toFixed(1)},${P[k + 1][1].toFixed(1)}`; }
   return s;
 }
-function smoothPts(q, soft) {            // a light centered moving average, thinned to what the chart can show; the endpoints stay exact
+function smoothPts(q) {                  // averaged twice, then a curve through up to 20 evenly spaced points, so it bends gently instead of play by play. The endpoints stay exact
   const n = q.length; if (n < 8) return q;
   const avg = (a, w) => a.map((p, k) => { const r = Math.min(w, k, n - 1 - k), sl = a.slice(k - r, k + r + 1); return {t: p.t, y: sl.reduce((x, b) => x + b.y, 0) / sl.length}; });
-  if (soft && n > 40) {                  // 1M: averaged twice, then a curve through about 20 evenly spaced points, so it bends gently instead of play by play
-    const w = Math.round(n / 24), a = avg(avg(q, w), w), K = 20;
-    return Array.from({length: K}, (_, k) => a[Math.round(k * (n - 1) / (K - 1))]);
-  }
-  const step = Math.ceil(n / 150);
-  return avg(q, Math.max(1, Math.round(n / 30))).filter((p, k) => k % step === 0 || k === n - 1);
+  const w = Math.max(1, Math.round(n / 24)), a = avg(avg(q, w), w), K = Math.min(20, Math.max(6, Math.round(n / 2)));
+  return Array.from({length: K}, (_, k) => a[Math.round(k * (n - 1) / (K - 1))]);
 }
 function chartSVG(pts, up, vip) {         // free plays, with the VIP plays as a gold line; both start the range at 0. Lines only, no shading (Dec 30)
   const W = 600, H = 220, pad = 6;
@@ -380,7 +376,7 @@ function results() {
   const rg = RANGES.find(x => x[0] === RANGE)[1];
   const from = rg === 0 ? -Infinity : rg === 'ytd' ? new Date(new Date().getFullYear() + '-01-01T00:00-05:00').getTime() : now - rg * 864e5;
   const inR = ps => rg === 0 ? ps : ps.filter(p => new Date(p.start).getTime() >= from);
-  const dR = inR(done), vR = inR(vd), [aL, vL] = series(dR, vR).map(q => smoothPts(q, RANGE === '1M'));
+  const dR = inR(done), vR = inR(vd), [aL, vL] = series(dR, vR).map(smoothPts);
   const rr = rec(dR), vr = rec(vR);     // the headline follows the selected range
   const cur = ssnOf(td), S = y => ps => ps.filter(p => ssnOf(p.date) === y), now_ = S(cur);
   const top = [['Free Plays', rr.u < 0 ? 'fn' : 'fp', rr], ['VIP', 'vp', vr]].filter(x => x[2].n || x[1] !== 'vp').sort((a, b) => b[2].u - a[2].u);      // the selected range, most units on top. Free plays go red when they're down (text and line); VIP is always gold
