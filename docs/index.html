@@ -84,7 +84,6 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .big .roi{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.5px}.big .roi em{font-style:normal;font-size:16px}
 .chg{color:var(--muted);font-size:14px;margin-top:2px}.chg span{font-weight:700;margin-right:4px}.chg span:not(.pos):not(.neg){color:var(--muted)}
 .cwrap{position:relative;height:200px;margin:10px -4px 4px}.chart{width:100%;height:100%;display:block}
-.cdot{position:absolute;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%)}
 .rng{display:flex;justify-content:space-between;padding-top:6px}
 .rng button{appearance:none;border:0;background:none;color:var(--muted);font-family:inherit;font-size:14px;font-weight:600;padding:6px 10px;border-radius:9px;cursor:pointer}
 .rng button.on{background:#fff;color:#0e0e10}
@@ -330,13 +329,12 @@ function chartSVG(pts, up, vip) {         // free plays, with the VIP plays as a
   const X = t => pad + (W - 2 * pad) * t / t1;
   const Y = y => pad + 10 + (H - 2 * pad - 30) * (1 - (y - lo) / span);
   const path = q => smoothPath(q.map(p => [X(p.t), Y(p.y)])), line = path(pts);
-  const c = up ? '#5fd03c' : '#ff453a', last = pts[pts.length - 1], g = '#ffd60a', vl = vip[vip.length - 1];
-  const dot = (p, col) => `<span class="cdot" style="left:${(X(p.t) / W * 100).toFixed(2)}%;top:${(Y(p.y) / H * 100).toFixed(2)}%;background:${col}"></span>`;
+  const c = up ? '#5fd03c' : '#ff453a', g = '#ffd60a';
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart">
     <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e96" stroke-width="1.5" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"/>
     <path d="${line}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
     ${vip.length ? `<path d="${path(vip)}" fill="none" stroke="${g}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
-  </svg>${dot(last, c)}${vip.length ? dot(vl, g) : ''}`;
+  </svg>`;
 }
 function streakBadge(n, hot) {          // same flame / snowflake as Bet Slip
   const c = hot ? '#ff9f0a' : '#64d2ff';
