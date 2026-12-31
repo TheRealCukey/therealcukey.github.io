@@ -329,12 +329,15 @@ function chartSVG(pts, up, vip) {         // free plays, with the VIP plays as a
   const Y = y => pad + 10 + (H - 2 * pad - 30) * (1 - (y - lo) / span);
   const path = q => smoothPath(q.map(p => [X(p.t), Y(p.y)])), line = path(pts);
   const c = up ? '#5fd03c' : '#ff453a', g = '#ffd60a';
-  // shading: each line's own color, strongest at that line's peak and gone FADE below it (like Kalshi's charts), so it never reaches the bottom
-  const FADE = 95, shade = (q, col, id) => { const top = Math.min(...q.map(p => Y(p.y))), end = Math.min(H, top + FADE);
-    return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${top.toFixed(1)}" x2="0" y2="${end.toFixed(1)}"><stop offset="0" stop-color="${col}" stop-opacity=".34"/><stop offset=".5" stop-color="${col}" stop-opacity=".13"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>
-      <path d="${path(q)}L${X(q[q.length - 1].t).toFixed(1)},${H}L${X(q[0].t).toFixed(1)},${H}Z" fill="url(#${id})"/>`; };
+  // shading: each line's own color, strongest at that line's peak and gone FADE below it (like Kalshi's charts), so it never reaches the bottom.
+  // The line with the lower peak is painted last and clears what's under it first, so gold and green never mix
+  const FADE = 75, shade = (q, col, id, clear) => { const top = Math.min(...q.map(p => Y(p.y))), end = Math.min(H, top + FADE);
+    return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${top.toFixed(1)}" x2="0" y2="${end.toFixed(1)}"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>
+      ${clear ? `<path d="${under(q)}" fill="#0e0e10"/>` : ''}<path d="${under(q)}" fill="url(#${id})"/>`; };
+  const under = q => `${path(q)}L${X(q[q.length - 1].t).toFixed(1)},${H}L${X(q[0].t).toFixed(1)},${H}Z`, peak = q => Math.max(...q.map(p => p.y));
+  const shades = !vip.length ? shade(pts, c, 'fg') : peak(vip) >= peak(pts) ? shade(vip, g, 'vg') + shade(pts, c, 'fg', true) : shade(pts, c, 'fg') + shade(vip, g, 'vg', true);
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart">
-    ${shade(pts, c, 'fg')}${vip.length ? shade(vip, g, 'vg') : ''}
+    ${shades}
     <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e96" stroke-width="1.5" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"/>
     <path d="${line}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
     ${vip.length ? `<path d="${path(vip)}" fill="none" stroke="${g}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
