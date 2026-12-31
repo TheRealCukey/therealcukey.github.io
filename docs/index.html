@@ -333,11 +333,11 @@ function chartSVG(pts, up, vip) {         // free plays, with the VIP plays as a
   const c = up ? '#5fd03c' : '#ff453a', last = pts[pts.length - 1], g = '#ffd60a', vl = vip[vip.length - 1];
   const dot = (p, col) => `<span class="cdot" style="left:${(X(p.t) / W * 100).toFixed(2)}%;top:${(Y(p.y) / H * 100).toFixed(2)}%;background:${col}"></span>`;
   const under = q => `${path(q)}L${X(q[q.length - 1].t).toFixed(1)},${H}L${X(q[0].t).toFixed(1)},${H}Z`, xy = q => q.map(p => [X(p.t), Y(p.y)]);
-  const fa = under(pts), va = vip.length ? under(vip) : '', cut = vip.length ? crossings(xy(pts), xy(vip)) : [];      // shading: the higher line's color down to the lower line, nothing under the lower one
+  const fa = under(pts), va = vip.length ? under(vip) : '', cut = vip.length ? crossings(xy(pts), xy(vip)) : [];      // shading: the color of whichever line is on top, all the way down
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart">
     <defs>${[['fg', c], ['vg', g]].map(([id, col]) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`).join('')}
       ${cut.map(([a, b], k) => `<clipPath id="cp${k}"><rect x="${a.toFixed(2)}" y="0" width="${Math.max(0, b - a).toFixed(2)}" height="${H}"/></clipPath>`).join('')}</defs>
-    ${vip.length ? cut.map(([, , up1], k) => `<g clip-path="url(#cp${k})"><path d="${fa}${va}" fill-rule="evenodd" fill="url(#${up1 ? 'fg' : 'vg'})"/></g>`).join('') : `<path d="${fa}" fill="url(#fg)"/>`}
+    ${vip.length ? cut.map(([, , up1], k) => `<g clip-path="url(#cp${k})"><path d="${up1 ? fa : va}" fill="url(#${up1 ? 'fg' : 'vg'})"/></g>`).join('') : `<path d="${fa}" fill="url(#fg)"/>`}
     <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e96" stroke-width="1.5" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"/>
     <path d="${line}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
     ${vip.length ? `<path d="${path(vip)}" fill="none" stroke="${g}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
