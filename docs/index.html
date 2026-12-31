@@ -315,8 +315,8 @@ function smoothPath(P) {
     s += `C${(P[k][0] + dx).toFixed(1)},${(P[k][1] + m[k] * dx).toFixed(1)} ${(P[k + 1][0] - dx).toFixed(1)},${(P[k + 1][1] - m[k + 1] * dx).toFixed(1)} ${P[k + 1][0].toFixed(1)},${P[k + 1][1].toFixed(1)}`; }
   return s;
 }
-function smoothPts(q) {                  // every play as it happened; only long ranges (150+ plays) get a tiny centered moving average (under 1% of the range), thinned to what the chart can show; the endpoints stay exact
-  const n = q.length, w = Math.round(n / 300), step = Math.ceil(n / 350);
+function smoothPts(q) {                  // a light centered moving average (about 1.5% of the range; none under 70 plays), thinned to what the chart can show; the endpoints stay exact
+  const n = q.length, w = Math.round(n / 140), step = Math.ceil(n / 200);
   return q.map((p, k) => { const r = Math.min(w, k, n - 1 - k), sl = q.slice(k - r, k + r + 1); return {t: p.t, y: sl.reduce((a, b) => a + b.y, 0) / sl.length}; })
     .filter((p, k) => k % step === 0 || k === n - 1);
 }
