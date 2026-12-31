@@ -322,7 +322,7 @@ function smoothPts(q) {                  // a light centered moving average, thi
   return q.map((p, k) => { const r = Math.min(w, k, n - 1 - k), sl = q.slice(k - r, k + r + 1); return {t: p.t, y: sl.reduce((a, b) => a + b.y, 0) / sl.length}; })
     .filter((p, k) => k % step === 0 || k === n - 1);
 }
-function chartSVG(pts, up, vip) {         // free plays, with the VIP plays as a gold line; both start the range at 0
+function chartSVG(pts, up, vip) {         // free plays, with the VIP plays as a gold line; both start the range at 0. Lines only, no shading (Dec 30)
   const W = 600, H = 220, pad = 6;
   if (pts.length < 2) pts = [{t: 0, y: 0}, {t: 1, y: 0}];
   const all = [...pts, ...vip], t1 = pts[pts.length - 1].t;
@@ -332,29 +332,11 @@ function chartSVG(pts, up, vip) {         // free plays, with the VIP plays as a
   const path = q => smoothPath(q.map(p => [X(p.t), Y(p.y)])), line = path(pts);
   const c = up ? '#5fd03c' : '#ff453a', last = pts[pts.length - 1], g = '#ffd60a', vl = vip[vip.length - 1];
   const dot = (p, col) => `<span class="cdot" style="left:${(X(p.t) / W * 100).toFixed(2)}%;top:${(Y(p.y) / H * 100).toFixed(2)}%;background:${col}"></span>`;
-  const under = q => `${path(q)}L${X(q[q.length - 1].t).toFixed(1)},${H}L${X(q[0].t).toFixed(1)},${H}Z`, xy = q => q.map(p => [X(p.t), Y(p.y)]);
-  const fa = under(pts), va = vip.length ? under(vip) : '', cut = vip.length ? crossings(xy(pts), xy(vip)) : [];      // shading: the color of whichever line is on top, all the way down
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart">
-    <defs>${[['fg', c], ['vg', g]].map(([id, col]) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`).join('')}
-      ${cut.map(([a, b], k) => `<clipPath id="cp${k}"><rect x="${a.toFixed(2)}" y="0" width="${Math.max(0, b - a).toFixed(2)}" height="${H}"/></clipPath>`).join('')}</defs>
-    ${vip.length ? cut.map(([, , up1], k) => `<g clip-path="url(#cp${k})"><path d="${up1 ? fa : va}" fill="url(#${up1 ? 'fg' : 'vg'})"/></g>`).join('') : `<path d="${fa}" fill="url(#fg)"/>`}
     <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8e8e96" stroke-width="1.5" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"/>
     <path d="${line}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
     ${vip.length ? `<path d="${path(vip)}" fill="none" stroke="${g}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
   </svg>${dot(last, c)}${vip.length ? dot(vl, g) : ''}`;
-}
-function crossings(A, B) {            // where two smoothed lines on the same x points swap places -> [[x0, x1, A is on top], ...]
-  const ma = A.length > 2 ? slopes(A) : A.map(() => (A[1][1] - A[0][1]) / ((A[1][0] - A[0][0]) || 1)), mb = B.length > 2 ? slopes(B) : B.map(() => (B[1][1] - B[0][1]) / ((B[1][0] - B[0][0]) || 1));
-  const at = (P, m, k, u) => { const h = P[k + 1][0] - P[k][0], w = 1 - u; return w * w * (1 + 2 * u) * P[k][1] + u * w * w * h * m[k] + u * u * (3 - 2 * u) * P[k + 1][1] - u * u * w * h * m[k + 1]; };
-  const out = []; let x0 = A[0][0], top = null, px = x0, pd = 0;
-  for (let k = 0; k < A.length - 1; k++) for (let j = 1; j <= 8; j++) {
-    const u = j / 8, x = A[k][0] + u * (A[k + 1][0] - A[k][0]), d = at(B, mb, k, u) - at(A, ma, k, u);      // > 0: A is higher on the screen
-    if (Math.abs(d) > .05) { const t = d > 0;
-      if (top !== null && t !== top) { const c = px + (x - px) * Math.abs(pd) / (Math.abs(pd) + Math.abs(d) || 1); out.push([x0, c, top]); x0 = c; }
-      top = t; }
-    px = x; pd = d; }
-  out.push([x0, A[A.length - 1][0], top !== false]);
-  return out;
 }
 function streakBadge(n, hot) {          // same flame / snowflake as Bet Slip
   const c = hot ? '#ff9f0a' : '#64d2ff';
