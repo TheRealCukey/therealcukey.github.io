@@ -144,10 +144,10 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .cv{white-space:nowrap;font-weight:600}.cv::before{content:'|';color:#71717a;font-weight:400;margin-right:8px}.cv b{font-weight:700}.cv i{font-style:normal;font-size:.68em;margin-left:3px;vertical-align:.12em}
 @media(max-width:359px){.part .lbl{font-size:11px;letter-spacing:.4px}.duo .sbox{padding-left:11px;padding-right:11px}.sbox .spt td,.sbox .spt th{font-size:12px;padding-left:3px}.sbox .spt td:first-child{white-space:nowrap}.aplay .meta,.play .meta{gap:6px;font-size:11px}.aplay .logos img{width:20px;height:20px}.vt{padding:1px 7px}.cv::before{margin-right:6px}}
 @media(max-width:359px){.vs{grid-template-columns:repeat(2,1fr)}}
-/* the boxes on the VIP tab: gold, with black text */
-.gb{--card:#e9b93a;--line:rgba(0,0,0,.2);--text:#000;--muted:rgba(0,0,0,.72);--win:#0a5220;--loss:#9a1008;background:linear-gradient(160deg,#f8d978 0,#e9b93a 50%,#d5a02a 100%);border-color:#f8d978;color:#000}
-.gb .pl,.gb .an,.gb .meta .t{color:#000}.gb .logos span,.gb .cv::before{color:rgba(0,0,0,.6)}
-.gb .un.vu{color:#ffd60a;background:#000;text-shadow:none}.gb .tag.live{color:#ffd60a;background:#000}
+/* the VIP tab: each play fades from black down to a deep gold */
+.gb{--line:rgba(255,214,10,.22);border-color:rgba(214,166,42,.5)}
+.gb .play{background:linear-gradient(to bottom,#0e0e10 0,#17130a 25%,#3d2f0d 62%,#755814 100%)}
+.gb .an{color:#f1efe8}
 </style>
 </head>
 <body>
