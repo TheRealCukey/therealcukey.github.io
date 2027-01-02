@@ -8,7 +8,7 @@
 // sync() writes that to "access" (email, until), adds the "manual" table (people Mike lets in himself, no end), and makes that the Access policy "VIP list",
 // which decides who gets a sign-in code. The VIP page (worker.js) checks both tables on every load, so a lapsed member is out at once. CF_TOKEN (secret) may
 // only edit that policy. A 15-minute cron repeats sync(), which is also what takes people off the list when their time is up.
-// /hit: Cukey_ counts its visitors: one row per browser per ET day, a random id and what it tapped (1 = VIP Access, 2 = the $499 button, 4 = the $1,999 button, added up; - = Mike's own browser, which erases it). No IP address, name or email is
+// /hit: Cukey_ counts its visitors: one row per browser per ET day, a random id and what it tapped (1 = VIP Access, 2 = the Monthly button, 4 = the Season Pass button, added up; - = Mike's own browser, which erases it). No IP address, name or email is
 // kept, only scrambled codes of the connection (net) and the connection + browser (dev), and rows go after 90 days. dev: apps like X forget the id between visits, so a
 // new id from a known dev is the same person. net: whatever connection opens VIP Sales with Mike's pass is "mine", and its visits that day or a day either side don't count.
 // /sales: the buyers, income and visitor counts for Bet Slip's VIP Sales tab. Only with a pass that worker.js gives to a signed-in admin.
@@ -94,7 +94,7 @@ async function member(env, e, sent) {  // record one Whop event; returns the buy
   let email = clean(d.customer_email) || clean(u.email) || clean(mb.email) || clean(d.email) || clean(d.user_email);
   const at = Date.parse(d.updated_at || e.timestamp || '') || sent, old = id && await env.DB.prepare('SELECT * FROM members WHERE id = ?').bind(id).first();
   const title = String((d.product || d.access_pass || {}).title || ''), price = pay ? cents(d.subtotal) ?? cents(d.total) ?? cents(d.usd_total) ?? 0 : cents(d.initial_price) ?? 0;
-  const plan = price >= 100000 || /season/i.test(title) ? 'Season Pass' : 'Monthly';  // $1,999 against $499
+  const plan = price >= 50000 || /season/i.test(title) ? 'Season Pass' : 'Monthly';  // $699 against $299
   // Whop puts the email only on payments: tie the two together by user
   if (email && user) for (const t of ['members', 'sales']) await env.DB.prepare(`UPDATE ${t} SET email = ? WHERE user = ? AND email IS NULL`).bind(email, user).run();
   if (!email && old) email = old.email;

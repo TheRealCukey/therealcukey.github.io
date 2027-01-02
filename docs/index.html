@@ -163,7 +163,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 <p>There's no guarantee on how many VIP plays you'll get in any month, and no refunds are available.</p>
 <p>Any time a VIP play is posted, we tweet that there's a new one in the VIP tab. Turn on our Twitter notifications so you don't miss it.</p>
 <h3 class="gap">Purchase</h3>
-<div class="pr"><a href="https://whop.com/cukeyvip/cukeyvip-90/" target="_blank" rel="noopener"><span>Monthly</span><b>$499</b><small>per month</small></a><a href="https://whop.com/cukeyvip/cukeyvip-copy/" target="_blank" rel="noopener"><span>Season Pass</span><b>$1,999</b><small>rest of NCAAB season</small></a></div>
+<div class="pr"><a href="https://whop.com/cukeyvip/cukeyvip-90/" target="_blank" rel="noopener"><span>Monthly</span><b>$299</b><small>per month</small></a><a href="https://whop.com/cukeyvip/cukeyvip-copy/" target="_blank" rel="noopener"><span>Season Pass</span><b>$699</b><small>rest of NCAAB season</small></a></div>
 <p class="em">The email you use to purchase will be your login email for the VIP tab.</p></dialog>
 <script>
 // Regular plays = Bet Slip's +Cukey plays (early.json -> bets, 3u and up) that aren't also +CLV. VIP plays = +CLV (early.json -> both).
@@ -178,7 +178,7 @@ const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', nca
 // VIP: the plays both models lock (Bet Slip's +CLV). They're never loaded here. The tab opens VIP_URL, where Cloudflare asks for an
 // email and a one-time code first. That Worker (vip/worker.js) serves this same page with window.VIP set, plus the plays at /data.json.
 // Visitor count for Mike's VIP Sales tab: a random id kept in this browser, sent once a day, and again the first time that day they tap Purchase VIP (1),
-// the $499 button (2) or the $1,999 button (4). Nothing else is sent. Opening the site once with #mine on the end (the link in VIP Sales) stops counting that browser and erases what it added
+// the Monthly button (2) or the Season Pass button (4). Nothing else is sent. Opening the site once with #mine on the end (the link in VIP Sales) stops counting that browser and erases what it added
 const HIT = 'https://sales.cukey.workers.dev/hit';
 function hit(act = 0) {
   try {
