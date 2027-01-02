@@ -121,6 +121,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .bt{color:var(--muted);font-weight:600;font-size:12px;margin-left:2px}
 .an{white-space:pre-line}
 .btn2{color:var(--muted);font-size:12px;margin:8px 0 0}
+.mine{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 40px);background:#fff;color:#0e0e10;font-size:14px;font-weight:600;text-align:center;padding:11px 16px;border-radius:12px;z-index:50}
 /* VIP Access: the link in the header and its pop-up */
 .buy{appearance:none;border:0;background:none;padding:0;margin:0;font:inherit;font-weight:bolder;color:var(--text);cursor:pointer}
 .hl{margin-top:5px}.tw{display:inline-block;padding:6px 4px;margin:-6px 0;vertical-align:-3px;line-height:0}.tw:last-child{margin-right:-5px}.tw svg{width:15px;height:15px;fill:#fff}.bar{color:#fff;opacity:.45;margin:0 7px 0 4px}  /* X logo: Font Awesome Free, CC BY 4.0 */
@@ -176,6 +177,29 @@ const BOTH = ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/ma
 const EMO = {nfl:'🏈', nba:'🏀', nhl:'🏒', ncaab:'🏀', ncaaf:'🏈', ncaaw:'🏀', atp:'🎾', wta:'🎾', mlb:'⚾'};
 // VIP: the plays both models lock (Bet Slip's +CLV). They're never loaded here. The tab opens VIP_URL, where Cloudflare asks for an
 // email and a one-time code first. That Worker (vip/worker.js) serves this same page with window.VIP set, plus the plays at /data.json.
+// Visitor count for Mike's VIP Sales tab: a random id kept in this browser, sent once a day, and again the first time that day they tap VIP Access (1),
+// the $499 button (2) or the $1,999 button (4). Nothing else is sent. Opening the site once with #mine on the end (the link in VIP Sales) stops counting that browser and erases what it added
+const HIT = 'https://sales.cukey.workers.dev/hit';
+function hit(act = 0) {
+  try {
+    if (window.VIP || navigator.webdriver) return;
+    let v = localStorage.getItem('ck_v');
+    if (location.hash === '#mine') {
+      if (v && v !== 'mine') navigator.sendBeacon(HIT, v + '|-');
+      localStorage.setItem('ck_v', v = 'mine'); history.replaceState(null, '', location.pathname);
+      const n = document.createElement('div'); n.className = 'mine'; n.textContent = 'Your visits on this device are no longer counted'; document.body.append(n); setTimeout(() => n.remove(), 5000);
+    }
+    if (v === 'mine') return;
+    if (!v) localStorage.setItem('ck_v', v = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''));
+    const d = new Date().toLocaleDateString('en-CA', {timeZone: 'America/New_York'}), [last, did] = (localStorage.getItem('ck_vd') || '').split('|'), was = last === d ? +did || 0 : -1;
+    if (was >= 0 && (was & act) === act) return;
+    const now = Math.max(was, 0) | act;
+    if (navigator.sendBeacon(HIT, v + '|' + now)) localStorage.setItem('ck_vd', d + '|' + now);
+  } catch (e) {}
+}
+hit();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) hit(); });
+document.querySelectorAll('#vipbox .pr a').forEach((a, i) => a.addEventListener('click', () => hit(i ? 4 : 2)));
 const VIP_URL = 'https://vip.cukey.workers.dev/', isVip = !!window.VIP;
 let TAB = 'today', P = [], UPD = null, V = null, VL = [];
 // The backtest behind Results and Archives: plays today's rules would have taken before the tracked record starts on Dec 8, last season's included.
@@ -430,7 +454,7 @@ function meta() {
   const line = (lbl, ps, b = [0, 0, 0]) => { const x = rec(ps), t = {u: x.u + b[2]}, col = lbl === 'VIP' ? '#ffd60a' : t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
     return `${lbl} <b style="color:${col}">${sgn(t.u, 0)}u</b>`; };
   el.innerHTML = `${line('VIP', VL.filter(done), BASE[1])}<br>${line('Free Plays', P.filter(p => done(p) && !p.vip), BASE[0])}<div class="hl"><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">VIP Access</button>'}</div>`;
-  const by = document.getElementById('buy'); if (by) by.onclick = () => { history_(); document.getElementById('vipbox').showModal(); };
+  const by = document.getElementById('buy'); if (by) by.onclick = () => { hit(1); history_(); document.getElementById('vipbox').showModal(); };
 }
 function fitLines() {                     // play + units always on one line: the text shrinks until it all fits
   document.querySelectorAll('.fit').forEach(el => { if (!el.clientWidth) return; el.style.fontSize = '';

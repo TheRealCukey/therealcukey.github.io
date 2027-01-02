@@ -8,7 +8,9 @@
 // sync() writes that to "access" (email, until), adds the "manual" table (people Mike lets in himself, no end), and makes that the Access policy "VIP list",
 // which decides who gets a sign-in code. The VIP page (worker.js) checks both tables on every load, so a lapsed member is out at once. CF_TOKEN (secret) may
 // only edit that policy. A 15-minute cron repeats sync(), which is also what takes people off the list when their time is up.
-// /sales: the buyers and income for Bet Slip's VIP Sales tab. Only with a pass that worker.js gives to a signed-in admin.
+// /hit: Cukey_ counts its visitors: one row per browser per ET day, a random id and what it tapped (1 = VIP Access, 2 = the $499 button, 4 = the $1,999 button, added up; - = Mike's own browser, which erases it). No IP address, name or email is
+// kept, and rows go after 90 days.
+// /sales: the buyers, income and visitor counts for Bet Slip's VIP Sales tab. Only with a pass that worker.js gives to a signed-in admin.
 const SEASONS = ['2027-04-05', '2028-04-03'];  // the men's national championship games: add the next one each summer
 const DAYS = 30, SITE = 'https://michaelmoshier1-rgb.github.io';
 const POLICY = 'https://api.cloudflare.com/client/v4/accounts/871e8d8d93c85b9bd5e923bd975968a6/access/policies/19854e7b-4fb5-4d15-a3a3-d7db48da8ae1';
@@ -118,13 +120,34 @@ async function refund(env, d) {  // refund.created / refund.updated
 async function report(env) {  // what the VIP Sales tab shows
   const {rows, sales} = await people(env), now = Date.now(), mon = {};
   for (const s of sales) { const k = day(s.at).slice(0, 7), m = mon[k] = mon[k] || {month: k, paid: 0, net: 0, n: 0}; m.paid += s.paid - s.back; m.net += s.net == null ? s.paid - s.back : Math.max(0, s.net - s.back); m.n++; }
-  return {updated: now, months: Object.values(mon).sort((a, b) => b.month.localeCompare(a.month)),
+  return {updated: now, visits: await visits(env).catch(() => null), months: Object.values(mon).sort((a, b) => b.month.localeCompare(a.month)),
     people: rows.map(({name, email, plan, bought, start, end, until, paid, n, early, refunded}) => ({name, email, plan, bought, start, end, paid, n, early, refunded, active: until > now}))};
+}
+const HOME = 'https://therealcukey.github.io', seen = new Map();  // seen: /hit calls per address this minute, in memory only
+async function hit(req, env) {
+  const ok = new Response(null, {status: 204, headers: {'Access-Control-Allow-Origin': HOME}}), ip = req.headers.get('cf-connecting-ip') || '', min = Math.floor(Date.now() / 6e4);
+  if (req.method !== 'POST' || req.headers.get('origin') !== HOME || /bot|crawl|spider|preview|headless|lighthouse/i.test(req.headers.get('user-agent') || 'bot')) return ok;
+  if (seen.get('min') !== min) { seen.clear(); seen.set('min', min); }
+  seen.set(ip, (seen.get(ip) || 0) + 1);
+  const m = seen.get(ip) > 30 ? null : (await req.text()).match(/^([0-9a-f]{32})\|([0-7]|-)$/);
+  if (m && m[2] === '-') await env.DB.prepare('DELETE FROM visits WHERE vid = ?').bind(m[1]).run();
+  else if (m) await env.DB.prepare('INSERT INTO visits (day, vid, acts) VALUES (?, ?, ?) ON CONFLICT (day, vid) DO UPDATE SET acts = acts | excluded.acts').bind(day(Date.now()), m[1], +m[2]).run();
+  return ok;
+}
+let vis = null;
+async function visits(env) {  // different browsers today, over the last 7 days and the last 30 (today included); counted at most once a minute
+  const t = day(Date.now());
+  if (vis && vis.t === t && Date.now() - vis.at < 6e4) return vis.v;
+  const one = d => env.DB.prepare('SELECT COUNT(DISTINCT vid) site, COUNT(DISTINCT CASE WHEN acts & 1 THEN vid END) vip, COUNT(DISTINCT CASE WHEN acts & 2 THEN vid END) monthly, COUNT(DISTINCT CASE WHEN acts & 4 THEN vid END) season FROM visits WHERE day >= ?').bind(d).first();
+  const [d1, d7, d30, f] = await Promise.all([one(t), one(plus(t, -6)), one(plus(t, -29)), env.DB.prepare('SELECT MIN(day) d FROM visits').first()]);
+  vis = {t, at: Date.now(), v: {...Object.fromEntries(['site', 'vip', 'monthly', 'season'].map(k => [k, [d1[k], d7[k], d30[k]]])), since: f && f.d}};
+  return vis.v;
 }
 const shape = (x, k = '') => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).flatMap(n => shape(x[n], k ? k + '.' + n : n)) : [k + ':' + (x === null ? 'null' : Array.isArray(x) ? 'list' : typeof x)];
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(sync(env)); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(env.DB.prepare('DELETE FROM visits WHERE day < ?').bind(plus(day(Date.now()), -90)).run()); ctx.waitUntil(sync(env)); },
   async fetch(req, env) {
+    if (new URL(req.url).pathname === '/hit') return hit(req, env);
     if (new URL(req.url).pathname === '/sales') {
       const head = {'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Headers': 'authorization', 'Cache-Control': 'no-store', Vary: 'Origin'};
       if (req.method === 'OPTIONS') return new Response(null, {headers: head});
