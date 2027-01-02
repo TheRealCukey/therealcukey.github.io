@@ -144,6 +144,10 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 .cv{white-space:nowrap;font-weight:600}.cv::before{content:'|';color:#71717a;font-weight:400;margin-right:8px}.cv b{font-weight:700}.cv i{font-style:normal;font-size:.68em;margin-left:3px;vertical-align:.12em}
 @media(max-width:359px){.part .lbl{font-size:11px;letter-spacing:.4px}.duo .sbox{padding-left:11px;padding-right:11px}.sbox .spt td,.sbox .spt th{font-size:12px;padding-left:3px}.sbox .spt td:first-child{white-space:nowrap}.aplay .meta,.play .meta{gap:6px;font-size:11px}.aplay .logos img{width:20px;height:20px}.vt{padding:1px 7px}.cv::before{margin-right:6px}}
 @media(max-width:359px){.vs{grid-template-columns:repeat(2,1fr)}}
+/* the boxes on the VIP tab: gold, with black text */
+.gb{--card:#e9b93a;--line:rgba(0,0,0,.2);--text:#000;--muted:rgba(0,0,0,.72);--win:#0a5220;--loss:#9a1008;background:linear-gradient(160deg,#f8d978 0,#e9b93a 50%,#d5a02a 100%);border-color:#f8d978;color:#000}
+.gb .pl,.gb .an,.gb .meta .t{color:#000}.gb .logos span,.gb .cv::before{color:rgba(0,0,0,.6)}
+.gb .un.vu{color:#ffd60a;background:#000;text-shadow:none}.gb .tag.live{color:#ffd60a;background:#000}
 </style>
 </head>
 <body>
@@ -287,7 +291,7 @@ function today(P0 = P, vip = false) {      // Open Plays, and the VIP tab: every
   const when = d => d === td ? 'Today' : d === tmw ? 'Tomorrow' : dayLbl(d + 'T12:00:00-05:00');
   const boxes = Object.entries(g).sort((a, b) => a[0].localeCompare(b[0])).map(([k, ps]) => [...k.split('|'), ps.sort((a, b) => a.start.localeCompare(b.start))]);
   return `<div class="sub"><span>${new Date().toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric'})}</span><span>${list.length} open play${list.length > 1 ? 's' : ''}</span></div>` +
-    boxes.map(([d, sp, ps]) => `<section class="box"><div class="bh"><span>${when(d)} <i class="bsp">${sp.toUpperCase()}</i></span><small>${ps.length} play${ps.length > 1 ? 's' : ''}</small></div>
+    boxes.map(([d, sp, ps]) => `<section class="box${vip ? ' gb' : ''}"><div class="bh"><span>${when(d)} <i class="bsp">${sp.toUpperCase()}</i></span><small>${ps.length} play${ps.length > 1 ? 's' : ''}</small></div>
       ${ps.map(p => `<div class="play"><div class="meta"><span class="t">${tm(p.start)}</span>${liveClv(p)}<span class="r">${status(p)}${logos(p)}</span></div>
         <p class="pl fit"><span>${esc(p.play)}</span><span class="un${vip ? ' vu' : ''}">${p.units}u</span></p><p class="an">${esc(p.an)}</p></div>`).join('')}</section>`).join('');
 }
