@@ -208,7 +208,7 @@ let H = null, HV = null, HWAIT = false;
 async function history_() {
   if (HWAIT) return; HWAIT = true;
   let X = null;
-  for (const u of ['https://therealcukey.github.io/history.json?v=3', 'https://raw.githubusercontent.com/TheRealCukey/therealcukey.github.io/main/docs/history.json'])
+  for (const u of ['https://therealcukey.github.io/history.json?v=4', 'https://raw.githubusercontent.com/TheRealCukey/therealcukey.github.io/main/docs/history.json'])
     if (!X) try { const r = await fetch(u); if (r.ok) X = await r.json(); } catch (e) {}
   const lg = i => i && `https://a.espncdn.com/i/teamlogos/ncaa/500/${i}.png`, B = ((X || {}).bets || []).map(b => ({...b, away_logo: lg(b.al), home_logo: lg(b.hl)}));
   H = mapPlays(B).map((p, k) => ({...p, vip: B[k].vu != null}));
@@ -252,20 +252,13 @@ async function load() {
 }
 function mapPlays(bets, vip = false) {
   return bets.filter(b => b.result !== 'void').map(b => { const p = b.post ? parse(b.post) : {};
-    return {key: b.key, sport: b.sport, mkt: b.mkt, start: b.start, play: playText(b), an: p.an || valueText(b), away: b.away, home: b.home, al: b.away_logo, hl: b.home_logo, units: b.units,
+    return {key: b.key, sport: b.sport, mkt: b.mkt, start: b.start, play: playText(b), an: p.an || '', away: b.away, home: b.home, al: b.away_logo, hl: b.home_logo, units: b.units,
             res: ['win', 'loss', 'push'].includes(b.result) ? b.result : null, profit: b.profit, clv: b.clv, live: b.clv != null ? b.clv : b.live_clv, prev: b.close_final ? null : b.prev_clv, known: true, vip, replay: b.replay, date: etDay(b.start)}; });
 }
 const am = x => (x > 0 ? '+' : '') + Math.round(x), num = x => x === 0 ? 'PK' : (x > 0 ? '+' : '') + x;
 function playText(b) {
   if (b.mkt === 'total') return `${b.away_name}/${b.home_name} ${b.side === 'over' ? 'o' : 'u'}${b.line} (${am(b.price)})`;
   return `${b.side === 'home' ? b.home_name : b.away_name} ${num(b.side === 'home' ? b.line : -b.line)} (${am(b.price)})`;
-}
-function valueText(b) {                    // plays with no write-up: our number against the line, and where it closed
-  const h = b.side === 'home' ? 1 : -1, tot = b.mkt === 'total', f = b.our_line, s = x => tot ? '' + x : num(h * x); let t = '';
-  if (f != null) { const r = Math.round(f * 10) / 10, gap = Math.abs(Math.round((r - b.line) * 10) / 10);
-    t = `Our ratings make it ${s(r)}, ${gap} point${gap === 1 ? '' : 's'} better than the ${s(b.line)} we got.`; }
-  if (b.close_final && b.close != null) t += ` The line closed at ${s(b.close)}.`;
-  return t.trim();
 }
 const out = p => p.date <= etDay(new Date());   // a play shows on its game day
 
