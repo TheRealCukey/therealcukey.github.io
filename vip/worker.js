@@ -28,7 +28,7 @@ export default {
     if (!email) return new Response('Not signed in', {status: 403, headers: none});
     // still a member? (sales.js keeps these tables: "manual" = people Mike added, "access" = Whop buyers and when their time is up)
     const ok = await env.DB.prepare('SELECT 1 ok FROM manual WHERE email = ?1 UNION SELECT 1 FROM access WHERE email = ?1 AND until > ?2 LIMIT 1').bind(email, Date.now()).first();
-    if (!ok) return new Response('Your VIP membership has ended. Renew it from the VIP Access box on therealcukey.github.io.', {status: 403, headers: none});
+    if (!ok) return new Response('Your VIP membership has ended. Renew it from the Purchase VIP box on therealcukey.github.io.', {status: 403, headers: none});
     const path = new URL(req.url).pathname;
     if (path === '/admin') {  // Mike signs in to Bet Slip's VIP Sales tab: a 30-day pass to sales.js's /sales, handed over after the # so no server sees it
       const k = await env.DB.prepare("SELECT v FROM keys WHERE k = 'sales' AND EXISTS (SELECT 1 FROM admins WHERE email = ?)").bind(email).first();
