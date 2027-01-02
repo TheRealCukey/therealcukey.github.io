@@ -263,7 +263,6 @@ function playText(b) {
   if (b.mkt === 'total') return `${b.away_name}/${b.home_name} ${b.side === 'over' ? 'o' : 'u'}${b.line} (${am(b.price)})`;
   return `${b.side === 'home' ? b.home_name : b.away_name} ${num(b.side === 'home' ? b.line : -b.line)} (${am(b.price)})`;
 }
-const out = p => p.date <= etDay(new Date());   // a play shows on its game day
 
 function status(p) {
   if (p.res) return `<span class="tag ${p.res}">${p.res === 'win' ? 'W' : p.res === 'loss' ? 'L' : 'P'}${p.profit != null ? ' ' + (p.profit > 0 ? '+' : '') + p.profit.toFixed(2) + 'u' : ''}</span>`;
@@ -425,7 +424,7 @@ function dayBody(ps) {
 }
 function archives() {
   if (H === null) { history_(); return '<div class="empty">Loading…</div>'; }
-  const A = [...P.filter(p => out(p) && (p.res || !p.vip || isVip)), ...H];
+  const A = [...P.filter(p => p.res), ...H];      // nothing shows here until it's graded
   if (!A.length) return '<div class="empty">No write-ups yet.</div>';
   BYDAY = {}; A.forEach(p => (BYDAY[p.date] = BYDAY[p.date] || []).push(p));
   const right = g => { if (!g.length) return '<span style="color:var(--muted)">Pending</span>'; const x = rec(g); return `<span class="${cls(x.u)}">${x.txt}</span><span class="${cls(x.u)}">${sgn(x.u)}u</span>`; };
