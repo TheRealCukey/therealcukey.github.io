@@ -221,8 +221,9 @@ async function history_() {
   if (TAB === 'res' || TAB === 'arc') render();
 }
 const AOPEN = new Set();
-try { TAB = localStorage.getItem('ck_tab') || 'today'; } catch (e) {}
-if (isVip) TAB = 'vip'; else if (TAB === 'vip') TAB = 'today';
+try { TAB = localStorage.getItem('ck_tab') || (isVip ? 'vip' : 'today'); } catch (e) { if (isVip) TAB = 'vip'; }      // a refresh stays on the tab you were on
+if (!isVip && TAB === 'vip') TAB = 'today';
+if (isVip && location.hash === '#vip') { TAB = 'vip'; try { localStorage.setItem('ck_tab', TAB); } catch (e) {} history.replaceState(null, '', location.pathname); }      // came from the VIP tab on the public site: open VIP
 
 async function getJSON(name, src) {
   for (const base of src) {
@@ -470,7 +471,7 @@ function render() {
   fitLines();
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
-  if (b.dataset.t === 'vip' && !isVip) { location.href = VIP_URL; return; }
+  if (b.dataset.t === 'vip' && !isVip) { location.href = VIP_URL + '#vip'; return; }
   TAB = b.dataset.t; try { localStorage.setItem('ck_tab', TAB); } catch (e) {} render(); window.scrollTo(0, 0);
 });
 { const d = document.getElementById('vipbox'); d.querySelector('.vx').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; }   // the X, or a tap outside, closes it
