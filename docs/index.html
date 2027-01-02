@@ -172,8 +172,7 @@ body::before{background:url(pickle-bg.jpg?v=3) center/cover no-repeat !important
 <p class="em">The email you use to purchase will be your login email for the VIP tab.</p></dialog>
 <script>
 // Regular plays = Bet Slip's +Cukey plays (early.json -> bets, 3u and up) that aren't also +CLV. VIP plays = +CLV (early.json -> both).
-// Season PnL, All Time, the chart and the archives are +Cukey's plays, VIP ones included, all at +Cukey's size. The VIP line, box and tab use
-// +CLV's own size. A VIP play that +Cukey had under 3u shows in the archives but isn't in the totals (p.only). Write-ups are filled in from a template when a play locks.
+// Free plays are at +Cukey's size. A VIP play is +VIP's own row everywhere, the archives and their day totals included: its size, its line, its CLV. Write-ups are filled in from a template when a play locks.
 // A VIP play stays off the public pages until it's graded; before that it's only on the VIP tab, behind the sign-in.
 // Plays that tipped before the switch (Dec 29, 5 PM) were never up here beforehand: they are the backtest BTNOTE tells about.
 const LIVE = '2026-12-29T17:00', test = p => p.start < LIVE;
@@ -216,8 +215,8 @@ async function history_() {
   for (const u of ['https://therealcukey.github.io/history.json?v=5', 'https://raw.githubusercontent.com/TheRealCukey/therealcukey.github.io/main/docs/history.json'])
     if (!X) try { const r = await fetch(u); if (r.ok) X = await r.json(); } catch (e) {}
   const lg = i => i && `https://a.espncdn.com/i/teamlogos/ncaa/500/${i}.png`, B = ((X || {}).bets || []).map(b => ({...b, away_logo: lg(b.al), home_logo: lg(b.hl)}));
-  H = mapPlays(B).map((p, k) => ({...p, vip: B[k].vu != null}));
   HV = mapPlays(B.filter(b => b.vu != null).map(b => ({...b, units: b.vu, profit: b.profit / b.units * b.vu})), true);
+  H = [...mapPlays(B.filter(b => b.vu == null)), ...HV];
   vipStats();
   if (TAB === 'res' || TAB === 'arc') render();
 }
@@ -250,9 +249,8 @@ async function load() {
   if (!early || !early.bets) return;            // keep what's on screen if the feed can't be reached
   UPD = early.updated;
   const id = b => b.key.split('|').slice(1).join('|'), clv = ((early.both || {}).bets || []).filter(b => b.result !== 'void'), on = new Set(clv.map(id));
-  const has = new Set(early.bets.filter(b => b.result !== 'void').map(id));
   VL = mapPlays(clv, true);
-  P = [...mapPlays(early.bets).map(p => ({...p, vip: on.has(id(p))})), ...VL.filter(p => !has.has(id(p))).map(p => ({...p, only: true}))].sort((a, b) => a.start.localeCompare(b.start));
+  P = [...mapPlays(early.bets.filter(b => !on.has(id(b)))), ...VL].sort((a, b) => a.start.localeCompare(b.start));
   render();
 }
 function mapPlays(bets, vip = false) {
@@ -396,8 +394,8 @@ const ssnOf = d => +d.slice(0, 4) - (+d.slice(5, 7) < 8 ? 1 : 0), ssnLbl = y => 
 function results() {
   if (H === null) { history_(); return '<div class="empty">Loading…</div>'; }
   const byT = (a, b) => a.start.localeCompare(b.start);
-  const done = [...H, ...P.filter(p => p.res && !p.only)].filter(p => !p.vip).sort(byT), vd = [...HV, ...VL.filter(p => p.res)].sort(byT);
-  const pend = P.filter(p => !p.res && !p.vip && !p.only).length;                     // free plays and VIP plays are counted apart: no play is in both
+  const done = [...H, ...P.filter(p => p.res)].filter(p => !p.vip).sort(byT), vd = [...HV, ...VL.filter(p => p.res)].sort(byT);
+  const pend = P.filter(p => !p.res && !p.vip).length;                     // free plays and VIP plays are counted apart: no play is in both
   if (!done.length) return '<div class="empty">No graded plays yet.</div>';
   const now = Date.now(), td = etDay(new Date());
   const rg = RANGES.find(x => x[0] === RANGE)[1];
@@ -431,8 +429,8 @@ function archives() {
   if (!A.length) return '<div class="empty">No write-ups yet.</div>';
   BYDAY = {}; A.forEach(p => (BYDAY[p.date] = BYDAY[p.date] || []).push(p));
   const right = g => { if (!g.length) return '<span style="color:var(--muted)">Pending</span>'; const x = rec(g); return `<span class="${cls(x.u)}">${x.txt}</span><span class="${cls(x.u)}">${sgn(x.u)}u</span>`; };
-  const day = d => { const ps = BYDAY[d], g0 = ps.filter(p => p.res), g1 = g0.filter(p => !p.only), on = AOPEN.has(d);      // a day with only VIP-only plays shows their record
-    return `<details class="day" data-d="${d}"${on ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}<span class="dr">${right(g1.length ? g1 : g0)}</span></summary><div class="db">${on ? dayBody(ps) : ''}</div></details>`; };
+  const day = d => { const ps = BYDAY[d], g = ps.filter(p => p.res), on = AOPEN.has(d);
+    return `<details class="day" data-d="${d}"${on ? ' open' : ''}><summary><span class="chev">▶</span>${dayLbl(ps[0].start)}<span class="dr">${right(g)}</span></summary><div class="db">${on ? dayBody(ps) : ''}</div></details>`; };
   const days = Object.keys(BYDAY).sort().reverse(), cur = ssnOf(etDay(new Date())), now_ = days.filter(d => ssnOf(d) === cur), old = days.filter(d => ssnOf(d) < cur);
   return `<div class="arc">${now_.map(day).join('')}</div>${old.length ? `<details class="day old"${SOPEN ? ' open' : ''}><summary><span class="chev">▶</span>Last season<small>${ssnLbl(cur - 1)}</small><span class="dr">${right(old.flatMap(d => BYDAY[d]).filter(p => p.res))}</span></summary><div class="arc">${old.map(day).join('')}</div></details>` : ''}${A.some(test) ? BTNOTE : ''}`;
 }
@@ -448,7 +446,7 @@ const BASE = [[352, 257, 245.2812], [214, 119, 293.926121]];
 function meta() {
   const el = document.getElementById('meta'); if (!el || !P.length) return;
   // same numbers as the All time box on Results: free plays, then VIP
-  const done = p => p.res && !p.only;
+  const done = p => p.res;
   const line = (lbl, ps, b = [0, 0, 0]) => { const x = rec(ps), t = {u: x.u + b[2]}, col = lbl === 'VIP' ? '#ffd60a' : t.u > 0.0001 ? 'var(--win)' : t.u < -0.0001 ? 'var(--loss)' : 'var(--text)';
     return `${lbl} <b style="color:${col}">${sgn(t.u, 0)}u</b>`; };
   el.innerHTML = `${line('VIP', VL.filter(done), BASE[1])}<br>${line('Free Plays', P.filter(p => done(p) && !p.vip), BASE[0])}<div class="hl"><a class="tw" href="https://x.com/therealcukey" target="_blank" rel="noopener" aria-label="@therealcukey on X"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg></a>${isVip ? '' : '<span class="bar">|</span><button class="buy" id="buy">Purchase VIP</button>'}</div>`;
