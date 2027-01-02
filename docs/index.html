@@ -208,7 +208,7 @@ let H = null, HV = null, HWAIT = false;
 async function history_() {
   if (HWAIT) return; HWAIT = true;
   let X = null;
-  for (const u of ['https://therealcukey.github.io/history.json?v=4', 'https://raw.githubusercontent.com/TheRealCukey/therealcukey.github.io/main/docs/history.json'])
+  for (const u of ['https://therealcukey.github.io/history.json?v=5', 'https://raw.githubusercontent.com/TheRealCukey/therealcukey.github.io/main/docs/history.json'])
     if (!X) try { const r = await fetch(u); if (r.ok) X = await r.json(); } catch (e) {}
   const lg = i => i && `https://a.espncdn.com/i/teamlogos/ncaa/500/${i}.png`, B = ((X || {}).bets || []).map(b => ({...b, away_logo: lg(b.al), home_logo: lg(b.hl)}));
   H = mapPlays(B).map((p, k) => ({...p, vip: B[k].vu != null}));
