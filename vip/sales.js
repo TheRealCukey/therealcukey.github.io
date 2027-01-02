@@ -9,7 +9,8 @@
 // which decides who gets a sign-in code. The VIP page (worker.js) checks both tables on every load, so a lapsed member is out at once. CF_TOKEN (secret) may
 // only edit that policy. A 15-minute cron repeats sync(), which is also what takes people off the list when their time is up.
 // /hit: Cukey_ counts its visitors: one row per browser per ET day, a random id and what it tapped (1 = VIP Access, 2 = the $499 button, 4 = the $1,999 button, added up; - = Mike's own browser, which erases it). No IP address, name or email is
-// kept, and rows go after 90 days.
+// kept, only scrambled codes of the connection (net) and the connection + browser (dev), and rows go after 90 days. dev: apps like X forget the id between visits, so a
+// new id from a known dev is the same person. net: whatever connection opens VIP Sales with Mike's pass is "mine", and its visits that day or a day either side don't count.
 // /sales: the buyers, income and visitor counts for Bet Slip's VIP Sales tab. Only with a pass that worker.js gives to a signed-in admin.
 const SEASONS = ['2027-04-05', '2028-04-03'];  // the men's national championship games: add the next one each summer
 const DAYS = 30, SITE = 'https://michaelmoshier1-rgb.github.io';
@@ -124,28 +125,46 @@ async function report(env) {  // what the VIP Sales tab shows
     people: rows.map(({name, email, plan, bought, start, end, until, paid, n, early, refunded}) => ({name, email, plan, bought, start, end, paid, n, early, refunded, active: until > now}))};
 }
 const HOME = 'https://therealcukey.github.io', seen = new Map();  // seen: /hit calls per address this minute, in memory only
+const wide = ip => { if (!ip.includes(':')) return ip; const [a, b] = ip.split('::'), x = a ? a.split(':') : []; if (b != null) while (x.length + (b ? b.split(':').length : 0) < 8) x.push('0'); return [...x, ...(b ? b.split(':') : [])].slice(0, 4).map(g => parseInt(g, 16)).join(':'); };  // IPv6: a phone's last half keeps changing
+async function codes(req, env) {
+  const k = await env.DB.prepare("SELECT v FROM keys WHERE k = 'sales'").first(), ip = req.headers.get('cf-connecting-ip');
+  if (!k || !ip) return [null, null];
+  const key = await hmac(k.v, 'sign'), code = async t => [...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(t)))].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
+  return [await code('net|' + wide(ip)), await code('dev|' + wide(ip) + '|' + (req.headers.get('user-agent') || ''))];
+}
+let own = '';
+async function mine(net, env) {  // this connection is Mike's today
+  const t = day(Date.now());
+  if (!net || own === net + t) return;
+  await env.DB.prepare('INSERT OR IGNORE INTO mine (net, day) VALUES (?, ?)').bind(net, t).run();
+  own = net + t; vis = null;
+}
 async function hit(req, env) {
   const ok = new Response(null, {status: 204, headers: {'Access-Control-Allow-Origin': HOME}}), ip = req.headers.get('cf-connecting-ip') || '', min = Math.floor(Date.now() / 6e4);
   if (req.method !== 'POST' || req.headers.get('origin') !== HOME || /bot|crawl|spider|preview|headless|lighthouse/i.test(req.headers.get('user-agent') || 'bot')) return ok;
   if (seen.get('min') !== min) { seen.clear(); seen.set('min', min); }
   seen.set(ip, (seen.get(ip) || 0) + 1);
   const m = seen.get(ip) > 30 ? null : (await req.text()).match(/^([0-9a-f]{32})\|([0-7]|-)$/);
-  if (m && m[2] === '-') await env.DB.prepare('DELETE FROM visits WHERE vid = ?').bind(m[1]).run();
-  else if (m) await env.DB.prepare('INSERT INTO visits (day, vid, acts) VALUES (?, ?, ?) ON CONFLICT (day, vid) DO UPDATE SET acts = acts | excluded.acts').bind(day(Date.now()), m[1], +m[2]).run();
+  if (!m) return ok;
+  const [net, dev] = await codes(req, env), q = (s, ...a) => env.DB.prepare(s).bind(...a);
+  if (m[2] === '-') { await q('DELETE FROM visits WHERE vid = ?', m[1]).run(); await mine(net, env); return ok; }
+  const t = day(Date.now()), old = dev && !await q('SELECT 1 x FROM visits WHERE vid = ? LIMIT 1', m[1]).first() && await q('SELECT vid FROM visits WHERE dev = ? AND day >= ? ORDER BY day DESC LIMIT 1', dev, plus(t, -29)).first();
+  await q('INSERT INTO visits (day, vid, acts, net, dev) VALUES (?, ?, ?, ?, ?) ON CONFLICT (day, vid) DO UPDATE SET acts = acts | excluded.acts, net = excluded.net, dev = excluded.dev', t, old ? old.vid : m[1], +m[2], net, dev).run();
   return ok;
 }
+const NOT_MINE = " AND NOT EXISTS (SELECT 1 FROM mine WHERE mine.net = visits.net AND mine.day BETWEEN date(visits.day, '-1 day') AND date(visits.day, '+1 day'))";
 let vis = null;
 async function visits(env) {  // different browsers today, over the last 7 days and the last 30 (today included); counted at most once a minute
   const t = day(Date.now());
   if (vis && vis.t === t && Date.now() - vis.at < 6e4) return vis.v;
-  const one = d => env.DB.prepare('SELECT COUNT(DISTINCT vid) site, COUNT(DISTINCT CASE WHEN acts & 1 THEN vid END) vip, COUNT(DISTINCT CASE WHEN acts & 2 THEN vid END) monthly, COUNT(DISTINCT CASE WHEN acts & 4 THEN vid END) season FROM visits WHERE day >= ?').bind(d).first();
-  const [d1, d7, d30, f] = await Promise.all([one(t), one(plus(t, -6)), one(plus(t, -29)), env.DB.prepare('SELECT MIN(day) d FROM visits').first()]);
+  const one = d => env.DB.prepare('SELECT COUNT(DISTINCT vid) site, COUNT(DISTINCT CASE WHEN acts & 1 THEN vid END) vip, COUNT(DISTINCT CASE WHEN acts & 2 THEN vid END) monthly, COUNT(DISTINCT CASE WHEN acts & 4 THEN vid END) season FROM visits WHERE day >= ?' + NOT_MINE).bind(d).first();
+  const [d1, d7, d30, f] = await Promise.all([one(t), one(plus(t, -6)), one(plus(t, -29)), env.DB.prepare('SELECT MIN(day) d FROM visits WHERE 1' + NOT_MINE).first()]);
   vis = {t, at: Date.now(), v: {...Object.fromEntries(['site', 'vip', 'monthly', 'season'].map(k => [k, [d1[k], d7[k], d30[k]]])), since: f && f.d}};
   return vis.v;
 }
 const shape = (x, k = '') => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).flatMap(n => shape(x[n], k ? k + '.' + n : n)) : [k + ':' + (x === null ? 'null' : Array.isArray(x) ? 'list' : typeof x)];
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(env.DB.prepare('DELETE FROM visits WHERE day < ?').bind(plus(day(Date.now()), -90)).run()); ctx.waitUntil(sync(env)); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(env.DB.prepare('DELETE FROM visits WHERE day < ?').bind(plus(day(Date.now()), -90)).run()); ctx.waitUntil(env.DB.prepare('DELETE FROM mine WHERE day < ?').bind(plus(day(Date.now()), -91)).run()); ctx.waitUntil(sync(env)); },
   async fetch(req, env) {
     if (new URL(req.url).pathname === '/hit') return hit(req, env);
     if (new URL(req.url).pathname === '/sales') {
@@ -153,6 +172,7 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, {headers: head});
       const [exp, sig] = (req.headers.get('authorization') || '').replace(/^Bearer /, '').split('.'), k = await env.DB.prepare("SELECT v FROM keys WHERE k = 'sales'").first();
       if (!k || !(+exp > Date.now()) || !sig || !await check(k.v, sig, 'sales.' + exp)) return new Response('Sign in', {status: 401, headers: head});
+      await codes(req, env).then(([net]) => mine(net, env)).catch(() => {});
       return Response.json(await report(env), {headers: head});
     }
     const path = new URL(req.url).pathname, secret = (env.WHOP_SECRET || '').trim(), topic = (env.NTFY_TOPIC || '').trim();

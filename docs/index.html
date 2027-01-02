@@ -185,7 +185,7 @@ function hit(act = 0) {
     if (window.VIP || navigator.webdriver) return;
     let v = localStorage.getItem('ck_v');
     if (location.hash === '#mine') {
-      if (v && v !== 'mine') navigator.sendBeacon(HIT, v + '|-');
+      navigator.sendBeacon(HIT, (v && v !== 'mine' ? v : '0'.repeat(32)) + '|-');
       localStorage.setItem('ck_v', v = 'mine'); history.replaceState(null, '', location.pathname);
       const n = document.createElement('div'); n.className = 'mine'; n.textContent = 'Your visits on this device are no longer counted'; document.body.append(n); setTimeout(() => n.remove(), 5000);
     }
